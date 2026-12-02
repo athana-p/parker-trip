@@ -1984,17 +1984,17 @@ function rowboat(c, x, y, s, col, flip) {
   c.restore();
 }
 function pcSunMoonLake(c, W, H) {
-  skyBands(c, W, ['#b8dcee', '#c8e2ee', '#dcebee', '#eef0e6', '#f6efdc'], 40, 210, 3600);
-  glow(c, 720, 140, 160, '255,246,220', 0.5);
-  // hills, layer on layer, paler with distance
-  for (const [base, amp, col, seed] of [[250, 90, '#a8c8b0', 3601], [270, 110, '#86b090', 3602], [292, 70, '#5f9a70', 3603]]) {
+  skyBands(c, W, ['#8a8ac8', '#c89ac0', '#f0aab0', '#f8c4a0', '#fbe2b4'], 40, 220, 3600);           // dawn: lilac to peach
+  glow(c, 640, 200, 260, '255,214,160', 0.75); tornPiece(c, ellipsePts(640, 196, 34, 34, 40), '#ffe2a0', { amp: 1.2, seed: 3610, shadow: 0, rimCol: '#fff4d0' });   // the sun just up over the hills
+  // hills, layer on layer, misty violet far off, green near
+  for (const [base, amp, col, seed] of [[250, 90, '#a898b8', 3601], [270, 110, '#7a8aa0', 3602], [292, 70, '#5f8a70', 3603]]) {
     strip(c, -20, W + 20, x => ridge(x, seed, base, amp, 260), H, col, { seed, rimCol: shade(col, 1.25), shadow: 0.1 });
     if (seed === 3602) { let px = 210; for (let x = 120; x < 420; x += 4) if (ridge(x, 3602, 270, 110, 260) < ridge(px, 3602, 270, 110, 260)) px = x; cienPagoda(c, px, ridge(px, 3602, 270, 110, 260) + 6, 1.0); }   // the pagoda on the highest hilltop
   }
   // mist lying on the water
-  for (const [y, a] of [[284, 0.55], [300, 0.4]]) { c.save(); c.globalAlpha = a; strip(c, -20, W + 20, x => y + 5 * Math.sin(x / 90), y + 22, '#f4f6f2', { seed: y, rim: 0, shadow: 0, amp: 3 }); c.restore(); }
-  strip(c, -20, W + 20, x => 306 + 1.5 * fbm1(x / 80, 3), H, '#5aa8b8', { seed: 3604, rimCol: '#b8e0e6', amp: 1.5, shadow: 0.12 });   // the emerald-blue lake
-  wavyGlints(c, 640, 330, 5, 100, 3605, '#ffffff', '#d6f0f2');
+  for (const [y, a] of [[284, 0.55], [300, 0.4]]) { c.save(); c.globalAlpha = a; strip(c, -20, W + 20, x => y + 5 * Math.sin(x / 90), y + 22, '#fbe4e0', { seed: y, rim: 0, shadow: 0, amp: 3 }); c.restore(); }   // pink morning mist
+  strip(c, -20, W + 20, x => 306 + 1.5 * fbm1(x / 80, 3), H, '#5a8aa8', { seed: 3604, rimCol: '#f6c8b0', amp: 1.5, shadow: 0.12 });   // the lake, still blue-grey at dawn
+  wavyGlints(c, 640, 320, 7, 120, 3605, '#ffe2a0', '#f8c08a');                                    // the sun's path on the water
   tornPiece(c, ellipsePts(560, 318, 34, 9, 24), '#7aa070', { amp: 1.5, seed: 3606, rimCol: '#a8c890', shadow: 0.1 });   // Lalu island
   pp(c, slab([560, 314], [560, 290], 3), '#5a4434', 0.05); tornPiece(c, ellipsePts(560, 284, 16, 12, 18), '#4f8a5a', { amp: 1.5, seed: 3607, rim: 0, shadow: 0.1 });
   rowboat(c, 360, 380, 0.9, '#c8443a', false); rowboat(c, 760, 360, 0.7, '#3f6fa8', true);
@@ -2006,10 +2006,17 @@ function pcSunMoonLake(c, W, H) {
   for (const px of [120, 780]) { pp(c, rectP(px, 410, 16, 64), '#7a5236', 0.25); pp(c, ell(px + 8, 410, 9, 4), '#a8784e', 0.1); }
   c.save(); c.strokeStyle = '#d8c8a8'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(128, 418); c.quadraticCurveTo(220, 440, 300, 420); c.stroke(); c.restore();   // a mooring rope
 }
+function blossomBranch(c, x0, y0, x1, y1, seed, cols) {     // a branch of blossom reaching in from a corner
+  pp(c, slab([x0, y0], [x1, y1], 7), '#5a3a34', 0.2); const r = rng(seed);
+  for (let k = 0; k < 4; k++) { const u = 0.3 + k * 0.18, bx = lerp(x0, x1, u), by = lerp(y0, y1, u); pp(c, slab([bx, by], [bx + (r() - 0.3) * 60, by + 30 + r() * 30], 3), '#5a3a34', 0.1); }
+  for (let k = 0; k < 34; k++) { const u = r(), x = lerp(x0, x1, u) + (r() - 0.5) * 70, y = lerp(y0, y1, u) + r() * 60; flower(c, x, y, 6 + r() * 4, cols[k % cols.length], seed + k, false); }
+}
 function pcSunMoonLakeFront(c, W, H, res) {
   pcSunMoonLake(c, W, H);
-  pcParker(c, res, BOX_SIT, 0.84, p => drawSitB(p, 'happy', 0.15, { pack: true, outfit: 'flower' }), 470, 572);
-  vignette(c, W, H, '140,170,160', 0.45, 1.05);
+  blossomBranch(c, 940, -10, 660, 70, 3620, ['#f6a8c0', '#f9c6d6', '#f08ab0']);
+  pcParker(c, res, BOX_SIT, 0.84, p => drawSitB(p, 'yawn', 0, { pack: true, outfit: 'flower', headRot: -0.26, headDy: -6 }), 440, 572);   // up early in the mist: a huge yawn
+  const rp = rng(3621); for (let k = 0; k < 8; k++) piece(c, ell(560 + rp() * 340, 80 + rp() * 300, 3.5, 2, rp() * 3), '#f9c6d6', { mul: 0.3 });   // drifting petals
+  vignette(c, W, H, '150,120,150', 0.45, 1.05);
 }
 
 // ---- Kamakura, Japan: the railway crossing above the sea, the little green-and-cream tram going by; he gallops after a gull ----
@@ -2049,7 +2056,11 @@ function pcKamakura(c, W, H) {
   // the slope down to the sea: road, houses and a hedge on the left
   strip(c, -20, W + 20, x => 250 + 4 * fbm1(x / 80, 3), H, '#d8cbb0', { seed: 3704, rimCol: '#f0e6d0', shadow: 0.1 });
   const rh = rng(3705); for (let k = 0; k < 6; k++) { const x = -10 + k * 60, w = 50, h = 40 + rh() * 26; pp(c, rectP(x, 252 - h, w, h + 10), ['#f2ece0', '#e8d8c0', '#d8e0e8'][k % 3], 0.12); pp(c, poly([[x - 4, 254 - h], [x + w + 4, 254 - h], [x + w / 2, 236 - h]]), ['#4a5a7a', '#7a4a3a', '#4a6a5a'][k % 3], 0.1); pp(c, rectP(x + 14, 262 - h, 14, 12), '#8ab0c8', 0.05); }
+  for (const px of [60, 470, 860]) { pp(c, rectP(px - 3, 150, 6, 196), '#6a5a4a', 0.15); pp(c, rectP(px - 16, 162, 32, 4), '#6a5a4a', 0.05); }   // telephone poles
+  c.save(); c.strokeStyle = 'rgba(50,50,60,0.6)'; c.lineWidth = 1.2; for (const dy of [0, 8]) { c.beginPath(); c.moveTo(-20, 170 + dy); c.quadraticCurveTo(260, 186 + dy, 470, 164 + dy); c.quadraticCurveTo(670, 186 + dy, 940, 168 + dy); c.stroke(); } c.restore();
   strip(c, -20, 420, x => 330 + 6 * fbm1(x / 50, 6), H, '#5f9a5a', { seed: 3706, rimCol: '#8ac07a', shadow: 0.12 });   // hedges
+  const hydrangea = (x, y, r, cols, seed) => { const q = rng(seed); leaf(c, x - r * 0.6, y + r * 0.4, r * 0.9, r * 0.35, 2.6, '#4f8a4a'); leaf(c, x + r * 0.6, y + r * 0.4, r * 0.9, r * 0.35, 0.5, '#4f8a4a'); for (let k = 0; k < 26; k++) { const a = q() * TAU, d = Math.sqrt(q()) * r; const fx = x + Math.cos(a) * d, fy = y + Math.sin(a) * d * 0.8, col = cols[k % cols.length]; for (let i = 0; i < 4; i++) { const b = i * Math.PI / 2 + 0.4; piece(c, ell(fx + Math.cos(b) * 2.6, fy + Math.sin(b) * 2.6, 2.6, 1.8, b), col, { mul: 0.3, scr: 0.15 }); } } };
+  hydrangea(40, 318, 30, ['#6a8ad8', '#8a9ae0', '#a88ad8'], 3708); hydrangea(110, 326, 24, ['#c88ad8', '#e8a0c8', '#a88ad8'], 3709); hydrangea(330, 320, 26, ['#6a8ad8', '#5a7ac8', '#8ab0e8'], 3710);
   // the tracks across the road, the tram going by
   pp(c, rectP(-20, 340, W + 40, 40), '#8a8478', 0.2);
   for (let x = -20; x < W + 20; x += 18) piece(c, rectP(x, 352, 8, 26), '#6a5a4a', { mul: 0.3 });
@@ -2060,11 +2071,22 @@ function pcKamakura(c, W, H) {
   pp(c, rectP(-20, 380, W + 40, 240), '#a8a49a', 0.15);
   for (let k = 0; k < 5; k++) piece(c, rectP(140 + k * 140, 500, 70, 6), '#f2ece0', { mul: 0.3 });
   strip(c, -20, W + 20, x => 556 + 3 * fbm1(x / 90, 7), H, '#8a8478', { seed: 3707, rim: 0, shadow: 0.15 });
+  for (const [x, y, r, cols, sd] of [[40, 548, 52, ['#6a8ad8', '#8a9ae0', '#a88ad8'], 3711], [120, 572, 40, ['#5a7ac8', '#6a8ad8', '#8ab0e8'], 3714], [850, 546, 54, ['#c88ad8', '#e8a0c8', '#f0b8d8'], 3712], [760, 574, 40, ['#a88ad8', '#c88ad8'], 3713]]) hydrangea(x, y, r, cols, sd);   // hydrangeas, for which Kamakura is famous
 }
 function pcKamakuraFront(c, W, H, res) {
   pcKamakura(c, W, H);
-  c.save(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 3; c.lineCap = 'round'; for (const [y, l] of [[480, 70], [500, 110], [522, 80]]) { c.beginPath(); c.moveTo(250 - l, y); c.lineTo(250, y); c.stroke(); } c.restore();   // speed lines
-  pcParker(c, res, BOX_STAND, 0.8, p => drawStandB(p, { ...gallopPose(0), pack: true }), 380, 560);
+  const style = typeof GALLOP_PICK !== 'undefined' ? GALLOP_PICK : 0;                    // (which way of running: being decided with the user)
+  const lines = (x, ys) => { c.save(); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3; c.lineCap = 'round'; for (const [y, l] of ys) { c.beginPath(); c.moveTo(x - l, y); c.lineTo(x, y); c.stroke(); } c.restore(); };
+  const dust = (x, y, n, k) => { const r = rng(3720 + n); for (let i = 0; i < n; i++) tornPiece(c, ellipsePts(x - i * 26 * k - r() * 10, y - r() * 14 * k, (12 + r() * 10) * k, (8 + r() * 6) * k, 16), '#e8e2d6', { amp: 1.5, seed: 3730 + i + n, rimCol: '#ffffff', shadow: 0.08 }); };
+  if (style === 0) { lines(250, [[480, 70], [500, 110], [522, 80]]); pcParker(c, res, BOX_STAND, 0.8, p => drawStandB(p, { ...gallopPose(0), pack: true }), 380, 560); }
+  else if (style === 1) { dust(300, 560, 4, 1); lines(270, [[460, 90], [482, 150], [504, 120], [526, 80]]); pcParker(c, res, BOX_STAND, 0.82, p => drawStandB(p, { ...gallopPose(0, 1), pack: true }), 400, 566); }
+  else {                                                                                           // flying: all four paws off the road, stretched long, a trail of ghosts and a cloud of dust
+    c.save(); c.fillStyle = 'rgba(60,50,40,0.22)'; c.beginPath(); c.ellipse(410, 566, 70, 8, 0, 0, TAU); c.fill(); c.restore();   // his shadow left on the road below him
+    dust(320, 566, 5, 1.2); lines(250, [[430, 120], [452, 170], [476, 150], [500, 110]]);
+    const run = p => { p.translate(0, -62); p.scale(1.12, 0.94); p.translate(0, 62); drawStandB(p, { ...gallopPose(0, 1), pack: true }); };
+    for (const [dx, a] of [[-110, 0.18], [-55, 0.32]]) { c.save(); c.globalAlpha = a; pcParker(c, res, BOX_STAND, 0.82, run, 420 + dx, 530); c.restore(); }
+    pcParker(c, res, BOX_STAND, 0.82, run, 420, 530);
+  }
   gull(c, 640, 440, 1.6, false, true); gull(c, 790, 180, 0.9, false, false); gull(c, 120, 120, 0.8, true, true);
   vignette(c, W, H, '120,150,180', 0.45, 1.05);
 }
@@ -2095,14 +2117,15 @@ function bikeBasket(c, x, by, s) {
   c.restore();
 }
 function pcErhai(c, W, H) {
-  skyBands(c, W, ['#7ab8e8', '#92c6ec', '#b0d6ee', '#d0e6f0', '#eef2ee'], 40, 200, 3800);
+  skyBands(c, W, ['#5a9ad8', '#82b4e0', '#b8cce0', '#f0d8b8', '#f8c890'], 40, 210, 3800);           // late afternoon: blue going gold
+  glow(c, 820, 230, 240, '255,214,150', 0.55);
   // Cangshan: a long blue range, its tops in cloud
   strip(c, -20, W + 20, x => ridge(x, 3801, 250, 120, 300), H, '#5a7aa8', { seed: 3801, rimCol: '#8aa8c8', shadow: 0.1 });
   for (const [x, y, w] of [[120, 160, 160], [460, 140, 200], [780, 170, 150]]) tornPiece(c, ellipsePts(x, y, w / 2, 18, 30), '#fbfbff', { amp: 3, seed: 3802 + x, rimCol: '#ffffff', shadow: 0.06 });
   strip(c, -20, W + 20, x => 272 + 6 * fbm1(x / 60, 4), H, '#6a8a6a', { seed: 3803, rimCol: '#8aa88a', shadow: 0.1 });
   baiHouse(c, 600, 288, 130, 60); baiHouse(c, 760, 290, 110, 52);
-  strip(c, -20, W + 20, x => 292 + 1.5 * fbm1(x / 80, 5), H, '#3f8ac8', { seed: 3804, rimCol: '#b0dcf2', amp: 1.5, shadow: 0.12 });   // the lake, very blue
-  wavyGlints(c, 380, 316, 5, 120, 3805, '#ffffff', '#cfe8f6');
+  strip(c, -20, W + 20, x => 292 + 1.5 * fbm1(x / 80, 5), H, '#2f86b8', { seed: 3804, rimCol: '#f6d8a8', amp: 1.5, shadow: 0.12 });   // the lake, deep turquoise
+  wavyGlints(c, 760, 312, 6, 120, 3805, '#ffe2a0', '#f8c88a');
   // the lone tree standing in the water
   pp(c, slab([330, 372], [334, 318], 5), '#5a4434', 0.15); pp(c, slab([333, 340], [318, 322], 2.4), '#5a4434', 0.05);
   for (const [dx, dy, r] of [[0, -78, 26], [-18, -66, 20], [18, -64, 22], [4, -96, 18]]) tornPiece(c, ellipsePts(334 + dx, 372 + dy, r, r * 0.8, 20), '#4f8a4a', { amp: 2, seed: 3806 + dx, rim: 0, shadow: 0.12 });
@@ -2111,12 +2134,17 @@ function pcErhai(c, W, H) {
   strip(c, -20, W + 20, x => 430 + 4 * fbm1(x / 100, 6), H, '#c8b896', { seed: 3807, rimCol: '#e8dcc0', shadow: 0.2 });
   strip(c, -20, W + 20, x => 540 + 3 * fbm1(x / 90, 7), H, '#7aaa5a', { seed: 3808, rimCol: '#a8cc88', shadow: 0.18 });
   const rf = rng(3809); for (let k = 0; k < 16; k++) flower(c, rf() * W, 556 + rf() * 40, 5 + rf() * 3, ['#f26a8a', '#f5c04a', '#fbf2e8', '#c86ad0'][k % 4], 3810 + k, false);
+  // a low white wall on the right, spilling bougainvillea
+  pp(c, rectP(640, 470, 280, 80), '#f6f2ea', 0.22); pp(c, rectP(636, 462, 288, 10), '#7a8088', 0.15);
+  const rb = rng(3820); for (let k = 0; k < 70; k++) { const x = 630 + rb() * 300, y = 420 + rb() * 90 + (x > 760 ? -10 : 10); piece(c, circ(x, y, 7 + rb() * 6), ['#d8386a', '#e8508a', '#c82a5a', '#f070a0'][k % 4], { mul: 0.35, scr: 0.15 }); if (k % 5 === 0) leaf(c, x, y, 12, 4, rb() * TAU, '#4f8a4a'); }
 }
 function pcErhaiFront(c, W, H, res) {
   pcErhai(c, W, H);
   bicycle(c, 430, 572, 1.3);
-  pcParker(c, res, BOX_SIT, 0.64, p => drawSitB(p, 'happy', 0.15, { outfit: 'tiedye' }), 430 + 64 * 1.3, 572 - 76 * 1.3);   // sitting down in the basket: its front hides his legs
+  pcParker(c, res, BOX_SIT, 0.64, p => drawSitB(p, 'bliss', 0.15, { outfit: 'tiedye', headRot: -0.12 }), 430 + 64 * 1.3, 572 - 76 * 1.3);   // in the basket, eyes shut, loving the breeze
   bikeBasket(c, 430, 572, 1.3);
+  c.save(); c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2.6; c.lineCap = 'round'; for (const [x, y, l] of [[440, 400, 60], [430, 424, 80], [446, 448, 50]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - l / 2, y - 6, x - l, y + 2); c.stroke(); } c.restore();   // the breeze
+  const rp = rng(3821); for (let k = 0; k < 9; k++) piece(c, ell(280 + rp() * 200, 360 + rp() * 120, 4, 2.4, rp() * 3), ['#e8508a', '#d8386a'][k % 2], { mul: 0.3 });   // petals blowing past
   vignette(c, W, H, '120,150,190', 0.45, 1.05);
 }
 
@@ -2151,7 +2179,8 @@ function koi(c, x, y, s, rot, col) {
 }
 function pcSuzhou(c, W, H) {
   // the garden beyond the gate
-  skyBands(c, W, ['#a8d0e8', '#bcdaea', '#d2e4ec', '#e8eee8', '#f4f0e2'], 40, 220, 3900);
+  skyBands(c, W, ['#6a6aa8', '#a878a8', '#e89a98', '#f6b890', '#f8d4a0'], 40, 230, 3900);           // dusk
+  glow(c, 450, 240, 220, '255,200,150', 0.45);
   strip(c, -20, W + 20, x => 300 + 6 * fbm1(x / 70, 2), H, '#6a9a6a', { seed: 3901, rimCol: '#8ab88a', shadow: 0.1 });
   gardenPavilion(c, 560, 330, 1.2);
   // a weeping willow
@@ -2170,6 +2199,17 @@ function pcSuzhou(c, W, H) {
   c.save(); castShadow(c, wall, 6, 3, 6, 0.25); piece(c, wall, '#f6f2ea', { mul: 0.3, scr: 0.2 }); c.restore();
   c.save(); c.strokeStyle = '#8a8478'; c.lineWidth = 10; c.beginPath(); c.arc(450, 300, 294, 0, TAU); c.stroke(); c.restore();
   piece(c, rectP(-20, -20, W + 40, 34), '#4a4e56', { mul: 0.3 });                                // the dark tiles along the wall top
+  // lattice windows either side of the gate, warm light behind them
+  for (const wx of [70, 830]) {
+    glow(c, wx, 300, 70, '255,200,130', 0.55);
+    const win = rectP(wx - 44, 250, 88, 100); pp(c, win, '#ffd890', 0.1);
+    clipped(c, win, () => { c.save(); c.strokeStyle = '#5a4a42'; c.lineWidth = 4; for (let k = -6; k < 6; k++) { c.beginPath(); c.moveTo(wx - 60 + k * 16, 240); c.lineTo(wx + 60 + k * 16, 360); c.stroke(); c.beginPath(); c.moveTo(wx + 60 + k * 16, 240); c.lineTo(wx - 60 + k * 16, 360); c.stroke(); } c.restore(); });
+    c.save(); c.strokeStyle = '#4a4e56'; c.lineWidth = 6; c.strokeRect(wx - 44, 250, 88, 100); c.restore();
+  }
+  blossomBranch(c, -10, 10, 200, 60, 3910, ['#fbf2f2', '#f6c8d0', '#fde8ec']);                    // plum over the wall
+  // red lanterns hung over the gate, lit
+  c.save(); c.strokeStyle = 'rgba(40,24,24,0.7)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(200, 18); c.quadraticCurveTo(450, 60, 700, 18); c.stroke(); c.restore();
+  for (const [x, y] of [[290, 52], [450, 66], [610, 52]]) redLantern(c, x, y, 0.8);
 }
 function pcSuzhouFront(c, W, H, res) {
   pcSuzhou(c, W, H);

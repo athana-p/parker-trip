@@ -200,20 +200,21 @@ function noseSnow(c, x, y, rx, ry) {
 }
 // side head, facing right
 function headSide(c, G, expr) {
-  ear(c, G.earF, { inner: false });
+  const dash = expr === 'dash', eb = dash ? -0.62 : 0;                   // dash: running flat out — ears blown back, eyes open, tongue out
+  ear(c, G.earF, { inner: false, droop: eb });
   const head = union(circ(...G.skull), ell(...G.cheek));
   fp(c, head, PK.fur, { sh: 0.2 });
-  ear(c, G.earN, { innerK: 0.5, innerShift: G.earInShift });
+  ear(c, G.earN, { innerK: 0.5, innerShift: G.earInShift, droop: eb });
   blush(c, [G.blush], G.blushR);
   const mz = G.muzzle;
   fp(c, ell(...mz), PK.muzzle, { sh: 0.17 });
   eyes(c, [G.eye], G.eyeR, expr);
   const [nx, ny, nrx, nry] = G.nose, s = G.s;
   c.save(); c.lineCap = 'round'; c.strokeStyle = PK.line; c.lineWidth = 2 * s;
-  if (expr === 'happy' || expr === 'pant') {
+  if (expr === 'happy' || expr === 'pant' || dash) {
     const p = new Path2D(); p.moveTo(nx - 2 * s, ny + 8 * s); p.quadraticCurveTo(nx - 10 * s, ny + 20 * s, nx - 26 * s, ny + 9 * s); p.quadraticCurveTo(nx - 12 * s, ny + 12 * s, nx - 2 * s, ny + 8 * s);
     piece(c, p, PK.mouth, { mul: 0.5, scr: 0.08 });
-    tongue(c, nx - 11 * s, ny + 12 * s, 12 * s, 14 * s, 1 * s);
+    if (dash) tongue(c, nx - 16 * s, ny + 14 * s, 12 * s, 20 * s, 1.5 * s); else tongue(c, nx - 11 * s, ny + 12 * s, 12 * s, 14 * s, 1 * s);
   } else {
     if (expr === 'calm') tongue(c, nx - 6 * s, ny + 10 * s, 6 * s, 3 * s, 0.5 * s);
     c.beginPath(); c.moveTo(nx - 2 * s, ny + 8 * s); c.quadraticCurveTo(nx - 10 * s, ny + 15 * s, nx - 20 * s, ny + 10 * s); c.stroke();
@@ -400,16 +401,17 @@ const STAND0 = { bob: 0, tilt: 0, legs: { fn: { a: 0, lift: 0 }, ff: { a: 0, lif
 function drawStandB(c, P) {
   const D = DESIGNS.B.side, L = P.legs;
   c.save(); c.translate(0, P.bob); c.translate(0, -62); c.rotate(P.tilt); c.translate(0, 62);
-  legB(c, [30, -44], L.ff.a, 36, L.ff.lift, 22, 20, PK.furS);
-  legB(c, [-54, -44], L.hf.a, 36, L.hf.lift, 24, 20, PK.furS);
+  const LK = P.legK || 1;                                       // (a sprint stretches his legs out longer)
+  legB(c, [30, -44], L.ff.a, 36 * LK, L.ff.lift, 22, 20, PK.furS);
+  legB(c, [-54, -44], L.hf.a, 36 * LK, L.hf.lift, 24, 20, PK.furS);
   c.save(); c.translate(...D.tailBase); c.rotate(P.wag); c.translate(-D.tailBase[0], -D.tailBase[1]); tailBase(c, ...D.tail, D.tailBase); c.restore();
   const body = bodyBlob(c, D), fit = P.outfit !== undefined ? P.outfit : WEAR;
   if (fit) wearTorso(c, fit, 'stand', body);                                   // his clothes (js/outfits.js), under the harness
   clipped(c, body, () => girth(c, [16, -104], [20, -22], 10));
   band(c, [50, -100], [18, -100], 8, PK.hNavy, { sh: 0.14 }); stitchX(c, 36, -100, 3);
   ring(c, 16, -104, 4);
-  legB(c, [46, -44], L.fn.a, 36, L.fn.lift, 24, 22, PK.fur);
-  legB(c, [-40, -48], L.hn.a, 40, L.hn.lift, 30, 22, PK.fur);
+  legB(c, [46, -44], L.fn.a, 36 * LK, L.fn.lift, 24, 22, PK.fur);
+  legB(c, [-40, -48], L.hn.a, 40 * LK, L.hn.lift, 30, 22, PK.fur);
   tailAt(c, D, P.wag);
   fp(c, ell(...D.chest), PK.fur, { sh: 0.12 });
   if (fit) { wearTorso(c, fit, 'stand', ell(...D.chest), 'chest'); wearSleeve(c, fit, 'stand', L.fn.a); }
@@ -425,8 +427,12 @@ function drawStandB(c, P) {
   c.restore();
 }
 // a flat-out gallop (postcards, 2026-12: chasing a ball, a butterfly, a bird): legs stretched fore and aft, ears back, tongue out; k = 0 stretched / 1 gathered
-function gallopPose(k = 0) {
+// style 0: the first one (a bouncy run); 1: flat-out sprint (legs further, body low, ears blown back, tongue out, tail streaming)
+function gallopPose(k = 0, style = 0) {
   const st = !k;
+  if (style) return { ...STAND0, bob: st ? -16 : -6, tilt: st ? -0.1 : 0.05, wag: -0.45, legK: 1.5,
+    legs: st ? { fn: { a: 1.25, lift: 4 }, ff: { a: 1.05, lift: 2 }, hn: { a: -1.25, lift: 4 }, hf: { a: -1.05, lift: 2 } } : { fn: { a: -0.5, lift: 16 }, ff: { a: -0.3, lift: 12 }, hn: { a: 0.6, lift: 16 }, hf: { a: 0.4, lift: 12 } },
+    head: { view: 'side', dx: 12, dy: 10, rot: -0.16 }, expr: 'dash' };
   return { ...STAND0, bob: st ? -10 : -4, tilt: st ? -0.06 : 0.04, wag: 0.25,
     legs: st ? { fn: { a: 1.05, lift: 8 }, ff: { a: 0.85, lift: 4 }, hn: { a: -1.05, lift: 8 }, hf: { a: -0.85, lift: 4 } } : { fn: { a: -0.35, lift: 14 }, ff: { a: -0.2, lift: 10 }, hn: { a: 0.45, lift: 14 }, hf: { a: 0.3, lift: 10 } },
     head: { view: 'side', dx: 6, dy: 4, rot: -0.08 }, expr: 'happy' };
@@ -785,7 +791,7 @@ scarfFront = ART.part('parker.part.scarfFront', { group: 'parker.part', flex: tr
   pose('sit', BOX_SIT, (c, a) => drawSitB(c, a[0], +a[1], { headRot: +a[2], headDy: +(a[3] || 0), pack: a[4] === 'pack', mouth: HELD.includes(a[4]) ? a[4] : null }), 'expr | wag | headRot | headDy | pack or thing in his mouth');
   pose('stand', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, expr: a[0], pack: a[1] === 'pack' }), 'expr | pack');
   pose('trot', BOX_STAND, (c, a) => drawStandB(c, { ...trotPose(+a[0]), pack: a[1] === 'pack' }), 'frame 0–5 | pack');
-  pose('gallop', BOX_STAND, (c, a) => drawStandB(c, { ...gallopPose(+(a[0] || 0)), pack: a[1] === 'pack' }), 'a flat-out gallop (postcards): frame 0 stretched / 1 gathered | pack');
+  pose('gallop', BOX_STAND, (c, a) => drawStandB(c, { ...gallopPose(+(a[0] || 0), +(a[2] || 0)), pack: a[1] === 'pack' }), 'a gallop (postcards): frame 0 stretched / 1 gathered | pack | style 0 bouncy / 1 flat-out');
   pose('look', BOX_STAND, (c, a) => drawStandB(c, { ...lookBackPose(+a[0]), pack: a[1] === 'pack' }), 'frame | pack');
   pose('sniff', BOX_STAND, (c, a) => drawStandB(c, sniffPose(+a[0])), 'frame 0–1');
   pose('bat', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, wag: 0.15, legs: { ...STAND0.legs, fn: +a[0] ? { a: 0.95, lift: 16 } : { a: 0.2, lift: 4 } }, head: { view: 'side', dx: 4, dy: 18, rot: 0.25 }, expr: 'happy' }), 'paw up 0/1');
