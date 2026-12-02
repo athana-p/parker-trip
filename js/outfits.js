@@ -310,6 +310,11 @@ function sealTick() {
 function sealPick() { if (sealed() && parkerFreeToSeal()) { setMode('sealed', HABITS.seal.hold); return true; } return false; }
 const canSpin = () => !!(S.wardrobe && S.wardrobe.on) && !sealed() && TT > (P.spinAt || 0);
 function openWardrobe() { openPanel('wardrobe'); }
+// a card that shows him in an outfit has just come home: that outfit can be bought now
+function outfitUnlockToast(was) {
+  const now = OUTFIT_SHOP.find(o => !was.includes(o.id) && outfitOpen(o.id) && !outfitOwned(o.id));
+  if (now) setTimeout(() => toastText(T('fit.unlocked', LANG, { name: T('fit.' + now.id) }), 4600), 300);
+}
 // his picture in an outfit for the panels (grey paper when it's still locked)
 function outfitIcon(id, sz, locked) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = cv.height = sz * dpr; cv.style.width = cv.style.height = sz + 'px';

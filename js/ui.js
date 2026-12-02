@@ -234,7 +234,7 @@ function renderMail(body) {
   if (!S.mail.length) { body.append(el('p', 'note', T('ui.mail.empty'))); return; }
   const m = S.mail[0], wrap = flipCard(m.dest, renderPanel, m.year, m.friend);
   body.append(wrap, el('p', 'note center', T('ui.mail.flip') + (S.mail.length > 1 ? `  ·  1 / ${S.mail.length}` : '')));
-  const keep = el('button', 'pill btn wide', T('ui.mail.keep')); keep.onclick = () => { keepCard(); UI.side = 'front'; S.mail.length ? renderPanel() : closePanel(); };
+  const keep = el('button', 'pill btn wide', T('ui.mail.keep')); keep.onclick = () => { const was = OUTFIT_SHOP.filter(o => outfitOpen(o.id)).map(o => o.id); keepCard(); outfitUnlockToast(was); UI.side = 'front'; S.mail.length ? renderPanel() : closePanel(); };
   body.append(keep);
 }
 function renderShelf(body) {

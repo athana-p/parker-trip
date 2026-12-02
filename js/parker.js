@@ -424,6 +424,13 @@ function drawStandB(c, P) {
   c.restore();
   c.restore();
 }
+// a flat-out gallop (postcards, 2026-12: chasing a ball, a butterfly, a bird): legs stretched fore and aft, ears back, tongue out; k = 0 stretched / 1 gathered
+function gallopPose(k = 0) {
+  const st = !k;
+  return { ...STAND0, bob: st ? -10 : -4, tilt: st ? -0.06 : 0.04, wag: 0.25,
+    legs: st ? { fn: { a: 1.05, lift: 8 }, ff: { a: 0.85, lift: 4 }, hn: { a: -1.05, lift: 8 }, hf: { a: -0.85, lift: 4 } } : { fn: { a: -0.35, lift: 14 }, ff: { a: -0.2, lift: 10 }, hn: { a: 0.45, lift: 14 }, hf: { a: 0.3, lift: 10 } },
+    head: { view: 'side', dx: 6, dy: 4, rot: -0.08 }, expr: 'happy' };
+}
 // trot: 6 drawings per 0.5 s cycle (held on twos); k = drawing index
 function trotPose(k) {
   const ph = (k % 6) / 6 * TAU;
@@ -778,6 +785,7 @@ scarfFront = ART.part('parker.part.scarfFront', { group: 'parker.part', flex: tr
   pose('sit', BOX_SIT, (c, a) => drawSitB(c, a[0], +a[1], { headRot: +a[2], headDy: +(a[3] || 0), pack: a[4] === 'pack', mouth: HELD.includes(a[4]) ? a[4] : null }), 'expr | wag | headRot | headDy | pack or thing in his mouth');
   pose('stand', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, expr: a[0], pack: a[1] === 'pack' }), 'expr | pack');
   pose('trot', BOX_STAND, (c, a) => drawStandB(c, { ...trotPose(+a[0]), pack: a[1] === 'pack' }), 'frame 0–5 | pack');
+  pose('gallop', BOX_STAND, (c, a) => drawStandB(c, { ...gallopPose(+(a[0] || 0)), pack: a[1] === 'pack' }), 'a flat-out gallop (postcards): frame 0 stretched / 1 gathered | pack');
   pose('look', BOX_STAND, (c, a) => drawStandB(c, { ...lookBackPose(+a[0]), pack: a[1] === 'pack' }), 'frame | pack');
   pose('sniff', BOX_STAND, (c, a) => drawStandB(c, sniffPose(+a[0])), 'frame 0–1');
   pose('bat', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, wag: 0.15, legs: { ...STAND0.legs, fn: +a[0] ? { a: 0.95, lift: 16 } : { a: 0.2, lift: 4 } }, head: { view: 'side', dx: 4, dy: 18, rot: 0.25 }, expr: 'happy' }), 'paw up 0/1');
