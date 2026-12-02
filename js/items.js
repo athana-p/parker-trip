@@ -47,7 +47,9 @@ const DESTS = [
   { id: 'sunmoonlake' }, { id: 'kamakura' }, { id: 'erhai' }, { id: 'suzhou' },      // (batch 2; Sun Moon Lake and Erhai show him in their outfits)
   { id: 'shifen' }, { id: 'okinawa' }, { id: 'ayutthaya' }, { id: 'westlake' },     // (batch 3; Shifen and Ayutthaya show him in their outfits)
   { id: 'lijiang' }, { id: 'wuzhen' }, { id: 'milford' }, { id: 'whitetemple' },    // (batch 4; Lijiang, Wuzhen and Milford Sound show him in their outfits)
+  { id: 'hobbiton' },                                                                  // (batch 5: he has a home there)
   { id: 'furano', rare: true }, { id: 'dunhuang', rare: true }, { id: 'tekapo', rare: true }, { id: 'kenya', rare: true }, { id: 'antarctica', rare: true },
+  { id: 'alishan', rare: true }, { id: 'shirakawa', rare: true }, { id: 'waitomo', rare: true }, { id: 'yuanyang', rare: true },   // (batch 5: Shirakawa-go shows him in the winter hanten)
 ];
 const TRIP = {
   baseRare: 0.08,                 // chance of a ★ place without a charm

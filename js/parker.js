@@ -454,7 +454,7 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
   const scarfLater = !!o.scarf;
   // tail puff peeking out behind the rump
   c.save(); c.translate(-30, -40); c.rotate(wag); c.translate(30, 40); tail(c, -50, -62, 25); c.restore();
-  const up = o.paws === 'up';                                                   // (postcards, 2026-12) sitting up, front paws raised to his chest
+  const up = o.paws === 'up', hush = o.paws === 'mouth';                       // (postcards, 2026-12) sitting up, front paws raised to his chest / one paw over his mouth
   if (!up) fp(c, union(limb([22, -84], [26, -9], 22, 20), ell(30, -8, 11, 6.5)), PK.furS, { sh: 0.14 });   // far front leg
   const body = union(circ(-20, -40, 40), ell(-2, -72, 40, 56, 0.35), circ(22, -104, 32)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
@@ -473,7 +473,7 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
     fp(c, union(limb([26, -92], [62, -112], 20, 17), ell(66, -114, 11, 7, -0.4)), PK.furS, { sh: 0.14 });
     fp(c, union(limb([38, -90], [78, -104], 22, 19), ell(82, -106, 12, 8, -0.4)), PK.fur, { sh: 0.14 });
     if (fit) wearSleeve(c, fit, 'sit', 0, { sleeve: () => [[38, -90], [58, -98], 25, 23] });
-  } else {
+  } else if (!hush) {
   fp(c, union(limb([36, -86], [42, -9], 24, 22), ell(46, -8, 13, 7.5)), PK.fur, { sh: 0.14 }); // near front leg
   if (fit) wearSleeve(c, fit, 'sit');
   }
@@ -488,6 +488,10 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
   if (o.hat) o.hat(c);                                                          // something worn on his head, drawn in head space so it sits on it
   if (o.mouth) { c.translate(30, 52); c.rotate(0.2); drawItem(c, o.mouth, o.mouth === 'simit' ? 0.85 : o.mouth === 'bouquet' ? 1.6 : 1.05); }        // a toy held in his mouth
   c.restore();
+  if (hush) {                                                                   // the near foreleg up, its paw held over his mouth: "shh!"
+    fp(c, union(limb([38, -88], [56, -128], 23, 20), ell(52, -140, 15, 11, -0.3)), PK.fur, { sh: 0.16 });
+    for (const dx of [-7, 0, 7]) piece(c, ell(52 + dx, -146, 3.4, 2.6), PK.furS, { mul: 0.3 });
+  }
 }
 const BOX_SIT = { w: 250, h: 280, ox: 115, oy: 264 };
 const BOX_STAND = { w: 300, h: 270, ox: 125, oy: 254 };
@@ -655,6 +659,15 @@ function drawSillB(c, reach = 240, wag = 0, look = 0) {
   c.restore();
 }
 const BOX_SILL = { w: 220, h: 440, ox: 110, oy: 424 };
+// (postcards, 2026-12) leaning out of a doorway: chest, two front paws on the step, chin up, the 3/4 head (origin: the middle of the step)
+function drawPeekB(c, expr = 'happy') {
+  fp(c, ell(0, -34, 52, 36), PK.fur, { sh: 0.16 });
+  const nl = new Path2D(); nl.moveTo(-40, -58); nl.quadraticCurveTo(0, -40, 40, -58); nl.lineTo(40, -48); nl.quadraticCurveTo(0, -30, -40, -48); nl.closePath();
+  twoTone(c, nl, 0, PK.hYellow, PK.hGreen);
+  for (const d of [-1, 1]) { fp(c, union(limb([d * 26, -30], [d * 32, -6], 22, 18), ell(d * 34, -5, 17, 9)), PK.fur, { sh: 0.16 }); for (const t of [-6, 0, 6]) piece(c, ell(d * 34 + t, -2, 3, 2.2), PK.furS, { mul: 0.3 }); }
+  c.save(); c.translate(0, -98); c.rotate(0.06); head3q(c, DESIGNS.B.q.G, expr); c.restore();
+}
+const BOX_PEEK = { w: 200, h: 200, ox: 100, oy: 190 };
 
 // ---- digging, facing you: head down at the hole, forelegs braced wide, one paw scooping, rump and tail high (k = 0/1 paw) ----
 function drawDigB(c, k = 0, o = {}) {
@@ -812,6 +825,7 @@ scarfFront = ART.part('parker.part.scarfFront', { group: 'parker.part', flex: tr
   // dress-up step 2: frozen stiff in new clothes (legs locked, ears down, "-_-"; k = a tiny tremble), and the back half of a stretch
   pose('stiff', BOX_STAND, (c, a) => { c.translate(+a[0] ? 0.8 : -0.8, 0); drawStandB(c, { ...STAND0, bob: 4, legs: { fn: { a: 0.24, lift: 0 }, ff: { a: 0.14, lift: 0 }, hn: { a: -0.24, lift: 0 }, hf: { a: -0.14, lift: 0 } }, head: { view: 'q', dx: -8, dy: 8, rot: 0 }, expr: 'flat' }); }, 'frozen in new clothes: tremble 0/1');
   pose('stretch', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, tilt: -0.06, legs: { fn: { a: 0.1, lift: 0 }, ff: { a: 0.05, lift: 0 }, hn: { a: -1.05, lift: 10 }, hf: { a: -0.2, lift: 0 } }, head: { view: 'side', dx: 2, dy: -6, rot: -0.2 }, expr: +a[0] ? 'blink' : 'sleepy' }), 'stretching a hind leg out behind: eyes 0 closed / 1 blink');
+  pose('peek', BOX_PEEK, (c, a) => drawPeekB(c, a[0] || 'happy'), 'leaning out of a doorway, paws on the step (postcards): expr');
   pose('sill', BOX_SILL, (c, a) => drawSillB(c, +a[0], +(a[1] || 0), +(a[2] || 0)), 'at the window, from behind (stage 6): sill height | tail wag | head turn');
   ART.def('parker.door', { group: 'parker', box: BOX_DOOR, k: 1, stick: false, draw: (c, a) => drawDoorNap(c, a[0], +a[1]), note: 'his face in the doghouse door: expr | breath' });
   // poses that so far only the postcards use (they call the drawing directly; entered so the list is complete)

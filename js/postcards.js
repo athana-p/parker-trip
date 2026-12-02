@@ -2539,6 +2539,148 @@ function pcWhiteTempleFront(c, W, H, res) {
   vignette(c, W, H, '120,150,190', 0.45, 1.05);
 }
 
+// ---- Hobbiton, New Zealand: green hills with round doors in them — and one of them is his: his name by the door, his clothes on the line ----
+function hobbitHole(c, cx, cy, r, door, seed) {          // a round door set into the hillside, a stone frame, a little round window
+  pp(c, circ(cx, cy, r + 8), '#a8a090', 0.2);
+  for (let k = 0; k < 14; k++) { const a = Math.PI + k / 13 * Math.PI; pp(c, ell(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6), 7, 5, a), '#b8b0a0', 0.05); }
+  pp(c, circ(cx, cy, r), door, 0.15);
+  clipped(c, circ(cx, cy, r), () => { for (let k = -4; k <= 4; k++) piece(c, rectP(cx + k * r / 4.5 - 1, cy - r, 2, r * 2), shade(door, 0.8), { mul: 0.3 }); });
+  pp(c, circ(cx, cy, r * 0.12), '#e8c060', 0.05);                                                  // the knob, in the middle
+  pp(c, rectP(cx - r - 10, cy + r * 0.7, r * 2 + 20, 8), '#8a7a6a', 0.1);
+}
+function pcHobbiton(c, W, H) {
+  skyBands(c, W, ['#78b8e8', '#90c6ec', '#acd6ee', '#cce6ee', '#eaf2e6'], 40, 180, 4800);
+  for (const [x, y, w] of [[180, 90, 200], [620, 70, 240]]) tornPiece(c, ellipsePts(x, y, w / 2, 24, 30), '#fbfbff', { amp: 3, seed: 4800 + x, rimCol: '#ffffff', shadow: 0.05 });
+  strip(c, -20, W + 20, x => 230 - 40 * Math.exp(-(((x - 650) / 200) ** 2)) + 6 * fbm1(x / 80, 2), H, '#8ac06a', { seed: 4801, rimCol: '#b8dc90', shadow: 0.1 });
+  pp(c, slab([650, 196], [652, 130], 8), '#6a4a3a', 0.1); tornPiece(c, ellipsePts(652, 120, 60, 40, 24), '#5f9a4a', { amp: 2, seed: 4802, rim: 0, shadow: 0.12 });   // the big tree on the hill
+  // neighbours' doors along the far hill
+  for (const [x, y, col] of [[140, 270, '#e8c040'], [380, 262, '#c8443a'], [820, 268, '#5a7ac8']]) { hobbitHole(c, x, y, 22, col, x); pp(c, rectP(x - 40, y + 20, 80, 6), '#c8b08a', 0.05); }
+  strip(c, -20, W + 20, x => 300 + 10 * Math.sin(x / 120) + 4 * fbm1(x / 60, 3), H, '#7ab05a', { seed: 4803, rimCol: '#a8d080', shadow: 0.15 });
+  const rf = rng(4804); for (let k = 0; k < 24; k++) flower(c, rf() * W, 310 + rf() * 40, 4 + rf() * 3, ['#f5c04a', '#f6a8c0', '#fbf2e8', '#c86ad0'][k % 4], 4805 + k, false);
+  // his hill: the near one, his green door in it
+  strip(c, -20, W + 20, x => 360 - 70 * Math.exp(-(((x - 460) / 260) ** 2)), H, '#6aa84a', { seed: 4806, rimCol: '#98cc70', shadow: 0.2 });
+  // a gravel path up to his door, a little gate
+  pp(c, poly([[400, 610], [560, 610], [500, 470], [440, 470]]), '#d8c8a8', 0.15);
+}
+function pcHobbitonFront(c, W, H, res) {
+  pcHobbiton(c, W, H);
+  const dx = 470, dy = 410, r = 74;
+  pp(c, circ(dx, dy, r), '#3a2a22', 0.1);                                                           // the dark hall inside
+  glow(c, dx, dy + 10, 70, '255,210,140', 0.45);
+  pcParker(c, res, BOX_PEEK, 0.9, p => drawPeekB(p, 'happy'), dx + 6, dy + r * 0.72);              // at home: leaning out, paws on his own doorstep
+  // the stone frame, the green door swung open to one side, the step
+  c.save(); c.lineWidth = 16; c.strokeStyle = '#a8a090'; c.beginPath(); c.arc(dx, dy, r + 6, Math.PI * 0.98, Math.PI * 2.02); c.stroke(); c.restore();
+  const door = new Path2D(); door.ellipse(dx - r - 20, dy, 18, r * 0.96, 0, 0, TAU); pp(c, door, '#3f8a4a', 0.2); pp(c, circ(dx - r - 14, dy, 4), '#e8c060', 0.05);
+  pp(c, rectP(dx - r - 6, dy + r * 0.7, r * 2 + 12, 12), '#8a7a6a', 0.15);
+  // his name plate with a paw on it, his mailbox, a round window with a flower box
+  pp(c, rectP(dx + r + 18, dy - 50, 64, 30), '#c89a5a', 0.15); pawPrint(c, dx + r + 36, dy - 36, 0.7, '#6a4a32'); c.fillStyle = '#5a3a2a'; c.font = `600 12px ${FONT}`; c.textAlign = 'left'; c.fillText('Parker', dx + r + 48, dy - 30);
+  pp(c, slab([dx + r + 60, dy + 60], [dx + r + 60, dy + 10], 4), '#6a4a3a', 0.1); pp(c, rectP(dx + r + 44, dy - 4, 34, 22), '#c8443a', 0.15);
+  pp(c, circ(dx - 170, dy - 20, 26), '#a8a090', 0.15); pp(c, circ(dx - 170, dy - 20, 19), '#ffe2a0', 0.05); pp(c, rectP(dx - 200, dy + 6, 60, 12), '#8a5a3a', 0.1);
+  const rf = rng(4810); for (let k = 0; k < 6; k++) flower(c, dx - 194 + k * 10, dy + 4, 5, ['#e2574a', '#f5c04a'][k % 2], 4811 + k, false);
+  // the washing line: his clothes drying
+  c.save(); c.strokeStyle = '#7a6a5a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(640, 470); c.quadraticCurveTo(760, 500, 880, 466); c.stroke(); c.restore();
+  for (const x of [640, 880]) pp(c, slab([x, 470], [x, 600], 4), '#7a5a3a', 0.15);
+  for (const [x, id, k] of [[690, 'happi', 0], [760, 'breton', 1], [830, 'raincoat', 2]]) {      // tiny tops pegged on the line, in his outfits' cloth
+    const y = 484 + (k === 1 ? 6 : 0), top = poly([[x - 22, y], [x + 22, y], [x + 30, y + 12], [x + 20, y + 16], [x + 18, y + 44], [x - 18, y + 44], [x - 20, y + 16], [x - 30, y + 12]]);
+    c.save(); castShadow(c, top, 2, 1, 3, 0.2); clipped(c, top, () => OUTFITS[id].torso(c, { hem: y + 30, band: y + 18, collar: [[x, y], [x, y + 44]], back: null }, top, 'body')); c.restore();
+    for (const px of [x - 12, x + 12]) pp(c, rectP(px - 2, y - 6, 4, 9), '#c8a060', 0.05);
+  }
+  vignette(c, W, H, '120,150,120', 0.45, 1.05);
+}
+
+// ---- ★ Alishan, Taiwan: sunrise over a sea of clouds, the little red forest train, giant cypress trees; a close-up of him, moved to tears ----
+function alishanTrain(c, x, by, s) {
+  c.save(); c.translate(x, by); c.scale(s, s);
+  for (const cx of [-150, -20]) { const car = new Path2D(); car.roundRect ? car.roundRect(cx, -48, 120, 42, 8) : car.rect(cx, -48, 120, 42); pp(c, car, '#c8322e', 0.2); piece(c, rectP(cx, -24, 120, 4), '#f5c04a', { mul: 0.3 }); for (let k = 0; k < 4; k++) pp(c, rectP(cx + 10 + k * 27, -42, 18, 14), '#fbe6c0', 0.05); for (const w of [cx + 24, cx + 96]) pp(c, circ(w, -4, 7), '#2a2a2a', 0.1); }
+  c.restore();
+}
+function pcAlishan(c, W, H) {
+  skyBands(c, W, ['#3a3a7a', '#7a5a9a', '#e08a8a', '#f6b07a', '#fcd88a'], 40, 230, 4900);
+  glow(c, 300, 214, 280, '255,214,150', 0.8); tornPiece(c, ellipsePts(300, 212, 38, 38, 40), '#ffe2a0', { amp: 1.2, seed: 4901, shadow: 0, rimCol: '#fff4d0' });   // the sun just clear of the clouds
+  tornPiece(c, [[380, 250], [470, 180], [530, 200], [620, 140], [700, 190], [800, 170], [920, 220], [920, 260], [380, 260]], '#5a4a7a', { amp: 2, seed: 4902, rimCol: '#8a6a9a', shadow: 0.06 });   // Yushan, far off
+  for (const [y, col, a] of [[250, '#f8d8c8', 0.95], [276, '#f6e6dc', 0.95], [300, '#fbf2ec', 1]]) { c.save(); c.globalAlpha = a; strip(c, -20, W + 20, x => y + 10 * Math.sin(x / 70 + y) + 6 * fbm1(x / 50, y), H, col, { seed: y, rimCol: '#ffffff', shadow: 0.08, amp: 5 }); c.restore(); }   // the sea of clouds
+  // giant cypresses on the left, the forest railway on a ridge
+  strip(c, -20, W + 20, x => 400 + 10 * fbm1(x / 70, 3), H, '#2f4a3a', { seed: 4903, rimCol: '#4a6a56', shadow: 0.15 });
+  for (const [x, h] of [[40, 300], [110, 260], [190, 230]]) { pp(c, slab([x, 420], [x + 4, 420 - h], 14), '#5a4434', 0.15); for (let k = 0; k < 5; k++) tornPiece(c, ellipsePts(x + 4, 420 - h + 30 + k * 40, 50 - k * 4, 18, 20), '#2a5a3a', { amp: 2, seed: x + k, rim: 0, shadow: 0.12 }); }
+  pp(c, rectP(-20, 404, W + 40, 6), '#6a5a4a', 0.1); for (let x = -20; x < W + 20; x += 14) piece(c, rectP(x, 404, 6, 6), '#4a3a2a', { mul: 0.3 });
+  alishanTrain(c, 320, 404, 0.8);
+  strip(c, -20, W + 20, x => 470 + 6 * fbm1(x / 90, 4), H, '#3a5a46', { seed: 4904, rimCol: '#5a7a66', shadow: 0.15 });
+}
+function pcAlishanFront(c, W, H, res) {
+  pcAlishan(c, W, H);
+  // a selfie: his face up close in the corner, eyes brimming, the sunrise glowing on it
+  pcParker(c, res, { w: 230, h: 200, ox: 100, oy: 100 }, 1.85, p => { fp(p, union(limb([40, 90], [84, 6], 26, 22), ell(88, -2, 17, 12)), PK.fur, { sh: 0.16 }); head3q(p, DESIGNS.B.q.G, 'teary'); }, 700, 430);   // a paw up beside his face, holding the camera out of shot
+  glow(c, 600, 380, 240, '255,200,140', 0.25);
+  vignette(c, W, H, '120,80,110', 0.42, 1.0);
+}
+
+// ---- ★ Shirakawa-go, Japan, on a snowy night (dressed: the winter hanten): steep thatched gassho houses glowing in the snow; he bounds through drifts up to his chest ----
+function gasshoHouse(c, x, by, w, h, seed) {           // a steep A-frame thatched roof, deep in snow, warm windows below
+  pp(c, rectP(x - w * 0.42, by - h * 0.3, w * 0.84, h * 0.3), '#6a4a34', 0.2);
+  for (let k = 0; k < 3; k++) { const wx = x - w * 0.3 + k * w * 0.22; glow(c, wx + 9, by - h * 0.16, 26, '255,190,110', 0.65); pp(c, rectP(wx, by - h * 0.24, 18, 16), '#ffcf7a', 0.05); }
+  const roof = poly([[x - w / 2, by - h * 0.28], [x, by - h], [x + w / 2, by - h * 0.28]]); pp(c, roof, '#8a6a4a', 0.22);
+  clipped(c, roof, () => { for (let k = 0; k < 30; k++) piece(c, slab([x, by - h], [x - w / 2 + k * w / 29, by - h * 0.28], 1.2), '#6a5038', { mul: 0.3 }); piece(c, poly([[x - w / 2 - 10, by - h * 0.3], [x - 14, by - h - 4], [x + 6, by - h], [x - w * 0.18, by - h * 0.28]]), '#f4f6fa', { mul: 0.1 }); });   // thatch, and snow on the near slope
+  piece(c, poly([[x - w * 0.16, by - h * 0.6], [x - w * 0.08, by - h * 0.6], [x - w * 0.08, by - h * 0.5], [x - w * 0.16, by - h * 0.5]]), '#ffcf7a', { mul: 0.1 });   // a lit attic window
+  pp(c, poly([[x - w / 2 - 6, by - h * 0.28], [x + w / 2 + 6, by - h * 0.28], [x + w / 2, by - h * 0.24], [x - w / 2, by - h * 0.24]]), '#f4f6fa', 0.05);
+}
+function pcShirakawa(c, W, H) {
+  skyBands(c, W, ['#141a3a', '#1e2650', '#2a3460', '#3a4270', '#4a4e7a'], 40, 220, 5000);
+  strip(c, -20, W + 20, x => ridge(x, 5001, 260, 90, 240), H, '#2a3048', { seed: 5001, rimCol: '#e8eef6', shadow: 0.1 });   // snowy hills in the dark
+  for (const [x, by, w, h] of [[120, 360, 190, 200], [380, 350, 220, 230], [650, 360, 180, 190], [860, 356, 160, 170]]) gasshoHouse(c, x, by, w, h, x);
+  strip(c, -20, W + 20, x => 362 + 6 * fbm1(x / 80, 2), H, '#e8eef8', { seed: 5002, rimCol: '#ffffff', shadow: 0.15 });   // deep snow
+  const rl = rng(5003); for (let k = 0; k < 8; k++) { const x = 40 + k * 120 + rl() * 30; glow(c, x, 390, 30, '255,200,120', 0.5); pp(c, rectP(x - 6, 370, 12, 24), '#c8b8a0', 0.1); pp(c, rectP(x - 8, 364, 16, 8), '#f4f6fa', 0.05); }   // little snow lanterns along the lane
+}
+function pcShirakawaFront(c, W, H, res) {
+  pcShirakawa(c, W, H);
+  pcParker(c, res, BOX_STAND, 0.86, p => drawStandB(p, { ...gallopPose(1, 1), expr: 'happy', outfit: 'hanten' }), 460, 560);   // bounding through the drifts
+  strip(c, -20, W + 20, x => 520 + 12 * Math.sin(x / 50) + 5 * fbm1(x / 30, 6), H, '#f4f6fc', { seed: 5004, rimCol: '#ffffff', shadow: 0.2, amp: 3 });   // the drift he's in, up to his chest
+  const rp = rng(5005); for (let k = 0; k < 7; k++) tornPiece(c, ellipsePts(380 + rp() * 200, 500 + rp() * 30, 10 + rp() * 10, 7, 14), '#ffffff', { amp: 1.5, seed: 5006 + k, rim: 0, shadow: 0.08 });   // snow flying up
+  const rf = rng(5007); for (let k = 0; k < 80; k++) { c.fillStyle = `rgba(255,255,255,${0.6 + rf() * 0.4})`; c.beginPath(); c.arc(rf() * W, rf() * H, 1.2 + rf() * 2.4, 0, TAU); c.fill(); }   // falling snow
+  vignette(c, W, H, '40,50,90', 0.42, 1.0);
+}
+
+// ---- ★ Waitomo glowworm caves, New Zealand: a boat gliding in the dark under a ceiling of tiny blue lights; "shh!" ----
+function pcWaitomo(c, W, H) {
+  piece(c, rectP(0, 0, W, H), '#0a1420', { mul: 0, scr: 0.1 });
+  tornPiece(c, [[-20, -20], [W + 20, -20], [W + 20, 120], [760, 160], [600, 130], [420, 170], [240, 140], [80, 170], [-20, 150]], '#141e2e', { amp: 4, seed: 5101, rimCol: '#22304a', shadow: 0.2 });   // the cave roof
+  const rg = rng(5102); for (let k = 0; k < 220; k++) { const x = rg() * W, y = rg() * 300 * (0.4 + rg() * 0.6), r = 0.8 + rg() * 2; glow(c, x, y, r * 6, '120,220,255', 0.5); c.fillStyle = '#c8f4ff'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); if (rg() < 0.3) { c.save(); c.strokeStyle = 'rgba(160,230,255,0.25)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 8 + rg() * 14); c.stroke(); c.restore(); } }   // glowworms and their threads
+  tornPiece(c, [[-20, 300], [80, 260], [160, 300], [-20, 360]], '#141e2e', { amp: 3, seed: 5103, rim: 0, shadow: 0.2 }); tornPiece(c, [[W + 20, 290], [800, 250], [720, 300], [W + 20, 370]], '#141e2e', { amp: 3, seed: 5104, rim: 0, shadow: 0.2 });   // rock walls
+  strip(c, -20, W + 20, x => 380 + 1.2 * fbm1(x / 80, 2), H, '#0e1a2a', { seed: 5105, rimCol: '#2a4a6a', amp: 1, shadow: 0.1 });   // still black water
+  const rw = rng(5106); for (let k = 0; k < 120; k++) { const x = rw() * W, y = 390 + rw() * 200; c.fillStyle = `rgba(140,220,255,${0.2 + rw() * 0.4})`; c.beginPath(); c.arc(x, y, 0.8 + rw(), 0, TAU); c.fill(); }   // their reflections
+}
+function pcWaitomoFront(c, W, H, res) {
+  pcWaitomo(c, W, H);
+  c.save(); c.translate(440, 540); c.scale(1.4, 1.4); pp(c, poly([[-140, -10], [130, -10], [150, -24], [128, 8], [-120, 10], [-156, -22]]), '#3a3a44', 0.2); piece(c, rectP(-138, -10, 266, 3), '#5a5a68', { mul: 0.3 }); c.restore();   // the boat (its back half)
+  pcParker(c, res, BOX_SIT, 0.82, p => drawSitB(p, 'surprised', 0, { pack: true, paws: 'mouth', headRot: -0.12 }), 470, 530);   // eyes wide, a paw over his mouth: not a sound
+  c.save(); c.translate(440, 540); c.scale(1.4, 1.4); pp(c, poly([[-130, -2], [120, -2], [126, 8], [-120, 10]]), '#2a2a32', 0.15); c.restore();   // the boat's near side
+  c.save(); c.globalCompositeOperation = 'screen'; glow(c, 470, 420, 160, '90,170,230', 0.35); c.restore();   // the blue light on him
+  vignette(c, W, H, '10,20,40', 0.35, 0.95);
+}
+
+// ---- ★ Yuanyang rice terraces, Yunnan: water-filled terraces curving down the hills at sunrise, mirroring the sky; he slipped and sat right down in the mud ----
+function pcYuanyang(c, W, H) {
+  skyBands(c, W, ['#5a6aa8', '#a87aa8', '#f0a090', '#f8c098', '#fbe0b0'], 40, 170, 5200);
+  glow(c, 260, 150, 200, '255,220,170', 0.6);
+  tornPiece(c, [[-20, 190], [100, 140], [240, 170], [380, 120], [520, 160], [700, 110], [920, 150], [920, 200], [-20, 200]], '#7a6a9a', { amp: 2, seed: 5201, rimCol: '#a88ab0', shadow: 0.06 });
+  // the terraces: curving bands of mirror water edged with green and earth, descending
+  for (let k = 0; k < 9; k++) {
+    const y = 200 + k * 42 + k * k * 1.5, amp = 26 + k * 4, ph = k * 0.7, f = x => y + amp * Math.sin(x / (160 + k * 10) + ph);
+    strip(c, -20, W + 20, f, H, '#6a8a4a', { seed: 5210 + k, rimCol: '#9ab86a', shadow: 0.12, amp: 1.5 });
+    strip(c, -20, W + 20, x => f(x) + 6, H, ['#f8c8a8', '#f0b8b0', '#e8c0c8', '#f6d0b0', '#c8c8e0'][k % 5], { seed: 5220 + k, rimCol: '#fff0e0', shadow: 0.05, amp: 1 });   // the sky in the water
+    if (k % 3 === 1) wavyGlints(c, 200 + k * 60, y + 18, 2, 60, 5230 + k, '#ffffff', '#ffe8d0');
+  }
+  for (const [x, y] of [[700, 210], [760, 214], [140, 260]]) { pp(c, rectP(x, y - 24, 30, 22), '#c8a888', 0.12); pp(c, poly([[x - 6, y - 22], [x + 36, y - 22], [x + 15, y - 46]]), '#8a6a4a', 0.12); }   // mushroom-roofed Hani houses
+}
+function pcYuanyangFront(c, W, H, res) {
+  pcYuanyang(c, W, H);
+  pcParker(c, res, BOX_SIT, 0.86, p => drawSitB(p, 'pout', 0, { pack: true, headRot: 0.06 }), 460, 640);   // sat down in the paddy: only his head and shoulders above the muddy water
+  const mud = strip(c, -20, W + 20, x => 556 + 6 * Math.sin(x / 40) + 3 * fbm1(x / 30, 9), H, '#8a6a4a', { seed: 5240, rimCol: '#b8946a', shadow: 0.2, amp: 2 });
+  c.save(); c.strokeStyle = 'rgba(200,170,130,0.8)'; c.lineWidth = 2.4; for (const k of [0, 1]) { c.beginPath(); c.ellipse(460, 560, 90 + k * 40, 10 + k * 4, 0, 0, TAU); c.stroke(); } c.restore();   // rings in the mud
+  const rm = rng(5241); for (let k = 0; k < 14; k++) { const x = 400 + rm() * 120, y = 380 + rm() * 150; piece(c, ell(x, y, 3 + rm() * 4, 2 + rm() * 3, rm() * 3), '#8a6a4a', { mul: 0.3 }); }   // mud splashes on him
+  for (const [x, y] of [[340, 520], [600, 500], [560, 470], [380, 480]]) piece(c, ell(x, y, 6, 4), '#8a6a4a', { mul: 0.3 });
+  vignette(c, W, H, '140,110,140', 0.42, 1.0);
+}
+
 const POSTCARDS = [
   { id: 'chiangmai', rare: false, front: pcChiangMaiFront, scene: pcChiangMai, stamp: '#c4533f', ink: '#6c4a6e' },
   { id: 'pai', front: pcPaiFront, scene: pcPai, ink: '#7a4a6e' },
@@ -2578,6 +2720,11 @@ const POSTCARDS = [
   { id: 'wuzhen', front: pcWuzhenFront, scene: pcWuzhen, ink: '#2e3a72', outfit: 'bluecloth' },
   { id: 'milford', front: pcMilfordFront, scene: pcMilford, ink: '#3f5a4a', outfit: 'raincoat' },
   { id: 'whitetemple', front: pcWhiteTempleFront, scene: pcWhiteTemple, ink: '#3a6ab0' },
+  { id: 'hobbiton', front: pcHobbitonFront, scene: pcHobbiton, ink: '#3f6a3a' },
+  { id: 'alishan', rare: true, front: pcAlishanFront, scene: pcAlishan, ink: '#7a4a6a' },
+  { id: 'shirakawa', rare: true, front: pcShirakawaFront, scene: pcShirakawa, ink: '#2a3460', outfit: 'hanten' },
+  { id: 'waitomo', rare: true, front: pcWaitomoFront, scene: pcWaitomo, ink: '#1f4a6a' },
+  { id: 'yuanyang', rare: true, front: pcYuanyangFront, scene: pcYuanyang, ink: '#8a5a4a' },
   { id: 'meet-cat', meet: 'cat', front: pcMeetCatFront, scene: (c, W, H) => pcIstanbul(c, W, H, true), ink: '#6a3a5a' },
   { id: 'meet-peafowl', meet: 'peafowl', front: pcMeetPeafowlFront, scene: pcMeetPeafowl, ink: '#2f6a5a' },
   { id: 'meet-kinako', meet: 'kinako', front: pcMeetKinakoFront, scene: pcFushimi, ink: '#8a3a2e' },

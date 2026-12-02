@@ -376,6 +376,30 @@ function drawSouvenir(c, id, s = 1) {
       P(poly([[-8, -14], [8, -14], [0, 0]]), '#f6f8fa'); piece(c, poly([[0, -12], [2, -7], [0, -2], [-2, -7]]), '#c8dcf0', { mul: 0.1 });
       break;
     }
+    case 'hobbiton': {       // a little round green door in a mound of grass
+      P(union(ell(0, -18, 26, 20), rectP(-26, -18, 52, 18)), '#7ab05a'); P(circ(0, -14, 13), '#a8a090', 0.1); P(circ(0, -14, 10), '#3f8a4a', 0.05);
+      piece(c, circ(0, -14, 1.8), '#e8c060', { mul: 0.1 }); P(rectP(-14, -3, 28, 3), '#8a7a6a', 0.03);
+      break;
+    }
+    case 'alishan': {        // a slice of cypress on a little stand, its rings showing
+      P(rectP(-14, -4, 28, 4), '#7a5a3a'); P(ell(0, -26, 20, 22), '#c89a5a');
+      c.save(); c.strokeStyle = '#a8784a'; c.lineWidth = 1; for (let k = 1; k < 5; k++) { c.beginPath(); c.ellipse(1, -25, k * 4, k * 4.4, 0, 0, TAU); c.stroke(); } c.restore();
+      break;
+    }
+    case 'shirakawa': {      // a little gassho house with snow on its roof
+      P(rectP(-16, -16, 32, 16), '#6a4a34'); piece(c, rectP(-10, -12, 8, 6), '#ffcf7a', { mul: 0.1 }); piece(c, rectP(3, -12, 8, 6), '#ffcf7a', { mul: 0.1 });
+      P(poly([[-24, -14], [0, -50], [24, -14]]), '#8a6a4a'); P(poly([[-26, -14], [-4, -50], [0, -50], [-14, -14]]), '#f4f6fa', 0.05);
+      break;
+    }
+    case 'waitomo': {        // a dark pebble with tiny blue lights on it
+      P(ell(0, -12, 20, 13), '#2a3448'); for (const [x, y] of [[-8, -16], [2, -10], [9, -15], [-2, -19], [6, -6]]) { glow(c, x, y, 6, '120,220,255', 0.7); piece(c, circ(x, y, 1.3), '#c8f4ff', { mul: 0 }); }
+      break;
+    }
+    case 'yuanyang': {       // a little bundle of golden rice ears tied with red string
+      for (let i = -3; i <= 3; i++) { P(slab([i * 1.5, 0], [i * 5, -34], 1.4), '#c8a050', 0); for (let k = 0; k < 4; k++) P(ell(i * 5 + (i > 0 ? 2 : -2) * k * 0.4, -34 - k * 4, 2, 3.2, i * 0.2), '#e8c060', 0.03); }
+      P(slab([-6, -12], [6, -12], 3), '#c8322e', 0.05);
+      break;
+    }
     case 'tekapo': {         // a jar of stars
       const j = new Path2D(); j.roundRect ? j.roundRect(-16, -38, 32, 38, 7) : j.rect(-16, -38, 32, 38);
       P(j, '#2c3561'); P(rectP(-13, -44, 26, 7), '#c9a26e', 0.1);
@@ -459,5 +483,10 @@ const SOUVENIR_BOX = {
   wuzhen: { w: 47, h: 53, ox: 23, oy: 46 },
   milford: { w: 60, h: 40, ox: 22, oy: 34 },
   whitetemple: { w: 37, h: 60, ox: 18, oy: 55 },
+  hobbiton: { w: 62, h: 50, ox: 30, oy: 41 },
+  alishan: { w: 50, h: 58, ox: 24, oy: 51 },
+  shirakawa: { w: 57, h: 60, ox: 29, oy: 53 },
+  waitomo: { w: 50, h: 36, ox: 24, oy: 28 },
+  yuanyang: { w: 46, h: 57, ox: 23, oy: 53 },
 };
 for (const id in SOUVENIR_BOX) ART.def('souvenir.' + id, { group: 'souvenir', box: SOUVENIR_BOX[id], stick: false, draw: (c, a) => drawSouvenir(c, id, +((a && a[0]) === undefined ? 1 : a[0])), note: 'size' });
