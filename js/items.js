@@ -35,6 +35,7 @@ const DESTS = [
   { id: 'chiangmai' }, { id: 'pai' }, { id: 'krabi' }, { id: 'floatingmarket' }, { id: 'inthanon' }, { id: 'fuji' },
   { id: 'fushimi' }, { id: 'guilin' }, { id: 'swiss' }, { id: 'istanbul' }, { id: 'egypt' },
   { id: 'hoian' }, { id: 'bali' }, { id: 'venice' }, { id: 'santorini' }, { id: 'holland' }, { id: 'paris' },
+  { id: 'jiufen' }, { id: 'nara' }, { id: 'watarun' }, { id: 'queenstown' },       // 2026-12: the new places (batch 1)
   { id: 'furano', rare: true }, { id: 'dunhuang', rare: true }, { id: 'tekapo', rare: true }, { id: 'kenya', rare: true }, { id: 'antarctica', rare: true },
 ];
 const TRIP = {

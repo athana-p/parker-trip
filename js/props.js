@@ -284,6 +284,36 @@ function drawSouvenir(c, id, s = 1) {
     }
     case 'istanbul':         // a tulip-shaped glass of Turkish tea
       teaGlass(c, 0, 0, 1.3); break;
+    case 'jiufen': {         // a little clay teapot and its cup
+      c.save(); c.strokeStyle = '#7a3e30'; c.lineWidth = 3.4; c.beginPath(); c.arc(-15, -15, 7, Math.PI * 0.55, Math.PI * 1.45); c.stroke(); c.restore();
+      P(limb([12, -16], [23, -27], 4.4, 2.6), '#8a4a3a', 0.05);
+      P(ell(0, -14, 15, 13), '#8a4a3a'); piece(c, ell(-5, -20, 5, 3, -0.3), '#b0705a', { mul: 0.2 }); P(rectP(-7, -29, 14, 4), '#7a3e30', 0.05); P(circ(0, -32, 3), '#7a3e30', 0.05);
+      P(poly([[19, -12], [33, -12], [31, 0], [21, 0]]), '#8a4a3a'); piece(c, ell(26, -12, 7, 1.6), '#c9a27a', { mul: 0.2 });
+      break;
+    }
+    case 'nara': {           // a stack of deer crackers in a paper band
+      for (let k = 0; k < 5; k++) P(ell(0, -5 - k * 6, 18, 5.5), k % 2 ? '#d8a860' : '#e3b86c', 0.1);
+      piece(c, ell(0, -29, 13, 3.4), '#c89450', { mul: 0.3 });
+      P(rectP(-5, -34, 10, 33), '#fbf8f2', 0.05); piece(c, rectP(-1.2, -34, 2.4, 33), '#d9383a', { mul: 0.2 });
+      break;
+    }
+    case 'watarun': {        // a little tuk-tuk: open sides, a striped canopy, a bench seat in the back
+      P(rectP(-26, -24, 32, 16), '#2f63b8'); piece(c, rectP(-26, -24, 32, 3), '#f5c04a', { mul: 0.2 });          // the back tub
+      P(rectP(-23, -38, 5, 14), '#8a4a32', 0.05); P(rectP(-20, -27, 18, 4), '#c86a4a', 0.05);                         // the bench seat
+      P(poly([[6, -8], [6, -36], [13, -36], [28, -17], [28, -8]]), '#2f63b8'); piece(c, poly([[9, -34], [13, -34], [22, -23], [9, -23]]), '#cfe4f2', { mul: 0.2 });   // the driver's front, a little windscreen
+      for (const px of [-25, 8]) P(slab([px, -46], [px, -24], 2), '#2a2a32', 0.05);
+      P(rectP(-30, -50, 46, 7), '#e2574a'); for (let k = 0; k < 5; k++) piece(c, rectP(-28 + k * 9, -50, 4, 7), '#f6d06a', { mul: 0.2 });   // the striped canopy
+      for (const wx of [-15, 20]) { P(circ(wx, -6, 6), '#2a2a32', 0.1); piece(c, circ(wx, -6, 2.2), '#c8c8c8', { mul: 0.2 }); }
+      piece(c, circ(27, -14, 2.2), '#fff3c0', { mul: 0.1 });
+      break;
+    }
+    case 'queenstown': {     // a greenstone koru, standing on a little wooden base, its cord looped behind
+      P(rectP(-16, -6, 32, 6), '#8a5a3a'); piece(c, rectP(-16, -6, 32, 2), '#b07a50', { mul: 0.2 });
+      c.save(); c.strokeStyle = '#6a4a32'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-6, -40); c.quadraticCurveTo(-20, -52, -4, -54); c.quadraticCurveTo(12, -54, 2, -40); c.stroke(); c.restore();
+      P(circ(0, -24, 17), '#3f8a5a'); piece(c, circ(3, -25, 10), '#56a06e', { mul: 0.2 }); piece(c, circ(5, -26, 5), '#3f8a5a', { mul: 0.2 }); piece(c, circ(6, -27, 2), '#2f6a44', { mul: 0.3 });   // the curl
+      piece(c, ell(-8, -32, 4, 2, -0.6), '#c8ecd4', { mul: 0.1 });
+      break;
+    }
     case 'tekapo': {         // a jar of stars
       const j = new Path2D(); j.roundRect ? j.roundRect(-16, -38, 32, 38, 7) : j.rect(-16, -38, 32, 38);
       P(j, '#2c3561'); P(rectP(-13, -44, 26, 7), '#c9a26e', 0.1);
@@ -351,5 +381,9 @@ const SOUVENIR_BOX = {
   tekapo: { w: 43, h: 54, ox: 21, oy: 47 },
   kenya: { w: 28, h: 58, ox: 15, oy: 55 },
   antarctica: { w: 48, h: 61, ox: 24, oy: 54 },
+  jiufen: { w: 65, h: 45, ox: 27, oy: 38 },
+  nara: { w: 43, h: 44, ox: 21, oy: 38 },
+  watarun: { w: 68, h: 58, ox: 34, oy: 53 },
+  queenstown: { w: 44, h: 65, ox: 21, oy: 58 },
 };
 for (const id in SOUVENIR_BOX) ART.def('souvenir.' + id, { group: 'souvenir', box: SOUVENIR_BOX[id], stick: false, draw: (c, a) => drawSouvenir(c, id, +((a && a[0]) === undefined ? 1 : a[0])), note: 'size' });
