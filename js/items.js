@@ -45,6 +45,7 @@ const DESTS = [
   { id: 'hoian' }, { id: 'bali' }, { id: 'venice' }, { id: 'santorini' }, { id: 'holland' }, { id: 'paris' },
   { id: 'jiufen' }, { id: 'nara' }, { id: 'watarun' }, { id: 'queenstown' },       // 2026-12: the new places (batch 1)
   { id: 'sunmoonlake' }, { id: 'kamakura' }, { id: 'erhai' }, { id: 'suzhou' },      // (batch 2; Sun Moon Lake and Erhai show him in their outfits)
+  { id: 'shifen' }, { id: 'okinawa' }, { id: 'ayutthaya' }, { id: 'westlake' },     // (batch 3; Shifen and Ayutthaya show him in their outfits)
   { id: 'furano', rare: true }, { id: 'dunhuang', rare: true }, { id: 'tekapo', rare: true }, { id: 'kenya', rare: true }, { id: 'antarctica', rare: true },
 ];
 const TRIP = {

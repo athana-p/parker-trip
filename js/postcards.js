@@ -2075,12 +2075,9 @@ function pcKamakura(c, W, H) {
 }
 function pcKamakuraFront(c, W, H, res) {
   pcKamakura(c, W, H);
-  const style = typeof GALLOP_PICK !== 'undefined' ? GALLOP_PICK : 0;                    // (which way of running: being decided with the user)
   const lines = (x, ys) => { c.save(); c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 3; c.lineCap = 'round'; for (const [y, l] of ys) { c.beginPath(); c.moveTo(x - l, y); c.lineTo(x, y); c.stroke(); } c.restore(); };
   const dust = (x, y, n, k) => { const r = rng(3720 + n); for (let i = 0; i < n; i++) tornPiece(c, ellipsePts(x - i * 26 * k - r() * 10, y - r() * 14 * k, (12 + r() * 10) * k, (8 + r() * 6) * k, 16), '#e8e2d6', { amp: 1.5, seed: 3730 + i + n, rimCol: '#ffffff', shadow: 0.08 }); };
-  if (style === 0) { lines(250, [[480, 70], [500, 110], [522, 80]]); pcParker(c, res, BOX_STAND, 0.8, p => drawStandB(p, { ...gallopPose(0), pack: true }), 380, 560); }
-  else if (style === 1) { dust(300, 560, 4, 1); lines(270, [[460, 90], [482, 150], [504, 120], [526, 80]]); pcParker(c, res, BOX_STAND, 0.82, p => drawStandB(p, { ...gallopPose(0, 1), pack: true }), 400, 566); }
-  else {                                                                                           // flying: all four paws off the road, stretched long, a trail of ghosts and a cloud of dust
+  {                                                                                                // (the user picked this one: C) flying all four paws off the road, stretched long, a trail of ghosts and a cloud of dust
     c.save(); c.fillStyle = 'rgba(60,50,40,0.22)'; c.beginPath(); c.ellipse(410, 566, 70, 8, 0, 0, TAU); c.fill(); c.restore();   // his shadow left on the road below him
     dust(320, 566, 5, 1.2); lines(250, [[430, 120], [452, 170], [476, 150], [500, 110]]);
     const run = p => { p.translate(0, -62); p.scale(1.12, 0.94); p.translate(0, 62); drawStandB(p, { ...gallopPose(0, 1), pack: true }); };
@@ -2219,6 +2216,190 @@ function pcSuzhouFront(c, W, H, res) {
   vignette(c, W, H, '150,150,140', 0.45, 1.05);
 }
 
+// ---- Shifen, Taiwan (dressed: the flower waistcoat): night on the old railway street, sky lanterns rising with people's wishes ----
+function skyLantern(c, x, y, s, col, lit = 1) {          // a Shifen sky lantern: four paper sides, wider at the top, a flame inside
+  c.save(); c.translate(x, y); c.scale(s, s);
+  glow(c, 0, 6, 46, '255,190,110', 0.55 * lit);
+  const p = poly([[-17, -22], [17, -22], [12, 22], [-12, 22]]); pp(c, p, col, 0.1);
+  clipped(c, p, () => { piece(c, rectP(-2, -24, 4, 48), shade(col, 0.85), { mul: 0.3 }); glow(c, 0, 16, 18, '255,240,180', 0.8); });
+  c.save(); c.strokeStyle = 'rgba(90,40,30,0.55)'; c.lineWidth = 1.6; c.lineCap = 'round'; for (const [x0, y0, x1] of [[-9, -10, -3], [-8, -2, -4], [3, -12, 8], [4, -3, 9]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0 + 4); c.stroke(); } c.restore();   // brush strokes: wishes
+  pp(c, rectP(-12, 21, 24, 3), '#5a3a2a', 0.05);
+  c.restore();
+}
+function shopRow(c, x0, x1, by, side, seed) {           // shophouses along the tracks, lit up, little signs
+  const r = rng(seed); let x = x0;
+  while (x < x1) {
+    const w = 70 + r() * 40, h = 90 + r() * 50, col = ['#8a6a5a', '#6a5a6a', '#7a6a58', '#5a5a6a'][Math.floor(r() * 4)];
+    pp(c, rectP(x, by - h, w, h), col, 0.2);
+    for (let k = 0; k < 2; k++) { const wy = by - h + 14 + k * 34; glow(c, x + w / 2, wy + 10, 22, '255,200,120', 0.5); pp(c, rectP(x + 10, wy, w - 20, 20), '#ffd27a', 0.05); }
+    pp(c, rectP(x + w * 0.2, by - 34, w * 0.6, 34), '#ffcf7a', 0.05); glow(c, x + w / 2, by - 16, 30, '255,190,110', 0.5);
+    pp(c, rectP(x + (side < 0 ? w - 12 : 4), by - h + 6, 10, 46), ['#d9383a', '#f5c04a', '#3f8a5a'][Math.floor(r() * 3)], 0.1);   // a hanging shop sign
+    pp(c, rectP(x - 4, by - h - 6, w + 8, 8), '#3a3036', 0.15);
+    x += w + 4;
+  }
+}
+function pcShifen(c, W, H) {
+  skyBands(c, W, ['#141a3e', '#1e2650', '#2a3462', '#3a3e70', '#4e4678'], 40, 240, 4000);
+  const rs = rng(4001); for (let k = 0; k < 60; k++) { c.fillStyle = `rgba(255,246,214,${0.3 + rs() * 0.6})`; c.beginPath(); c.arc(rs() * W, rs() * 240, 0.6 + rs() * 1.2, 0, TAU); c.fill(); }
+  strip(c, -20, W + 20, x => ridge(x, 4002, 300, 90, 240), H, '#2a3050', { seed: 4002, rimCol: '#3e4670', shadow: 0.1 });   // the hills round the valley
+  shopRow(c, -20, 330, 420, -1, 4003); shopRow(c, 580, W + 20, 420, 1, 4004);
+  // the old railway running down the middle of the street, towards us
+  const bed = poly([[330, 420], [580, 420], [900, 610], [10, 610]]); pp(c, bed, '#5a5258', 0.2);
+  clipped(c, bed, () => { for (let k = 0; k < 14; k++) { const u = k / 14, e = u * u, y = lerp(424, 610, e), half = lerp(80, 340, e); piece(c, rectP(455 - half, y, half * 2, 3 + e * 6), '#7a6a5a', { mul: 0.4 }); } });
+  for (const d of [-1, 1]) pp(c, poly([[455 + d * 40, 420], [455 + d * 44, 420], [455 + d * 230, 612], [455 + d * 212, 612]]), '#b8b8c8', 0.08);   // the rails
+  // lanterns going up into the night, small and high, big and low
+  const cols = ['#e2574a', '#f5c04a', '#f08ab0', '#f6e6c8', '#e98a3c'], rl = rng(4005);
+  for (let k = 0; k < 14; k++) { const x = 60 + rl() * 780, y = 40 + rl() * 220, s = 0.35 + (y / 260) * 0.45; skyLantern(c, x, y, s, cols[k % cols.length], 0.8); }
+}
+function pcShifenFront(c, W, H, res) {
+  pcShifen(c, W, H);
+  skyLantern(c, 600, 330, 1.5, '#e2574a');                                                         // theirs, just let go, rising past
+  c.save(); c.strokeStyle = 'rgba(255,236,190,0.6)'; c.lineWidth = 2; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(600, 380); c.quadraticCurveTo(590, 440, 620, 500); c.stroke(); c.restore();   // its rising path
+  pcParker(c, res, BOX_SIT, 0.84, p => drawSitB(p, 'stars', 0.2, { pack: true, outfit: 'flower', paws: 'up', headRot: -0.3, headDy: -6 }), 420, 596);
+  vignette(c, W, H, '40,30,80', 0.42, 1.0);
+}
+
+// ---- Okinawa, Japan: a red-tiled roof with a shisa on it, hibiscus, a white beach and a green-blue sea; he tried the bitter melon ----
+function shisa(c, x, by, s, flip) {                     // the lion-dog guardian on the roof, sitting, facing us: a big curly mane, a wide grin
+  c.save(); c.translate(x, by); c.scale(flip ? -s : s, s);
+  const ter = '#d8723a', terD = '#b85a2a';
+  pp(c, union(ell(0, -18, 20, 18), rectP(-18, -18, 36, 18)), ter, 0.2);                                   // body
+  for (const d of [-1, 1]) pp(c, union(rectP(d * 9 - 5, -24, 10, 24), ell(d * 9, -1, 7, 4)), terD, 0.08);   // front legs
+  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; pp(c, circ(Math.cos(a) * 21, -46 + Math.sin(a) * 19, 7), terD, 0.05); }   // the curly mane
+  pp(c, circ(0, -46, 18), ter, 0.12);
+  for (const d of [-1, 1]) { pp(c, circ(d * 7, -51, 5), '#fbf2e8', 0.03); piece(c, circ(d * 7, -51, 2.6), '#2a1a14', { mul: 0.2 }); pp(c, slab([d * 3, -59], [d * 12, -61], 2.4), terD, 0.03); }   // big eyes, bushy brows
+  pp(c, ell(0, -44, 5, 3.4), '#8a3a1e', 0.03);
+  const m = new Path2D(); m.moveTo(-11, -38); m.quadraticCurveTo(0, -28, 11, -38); m.quadraticCurveTo(0, -33, -11, -38); m.closePath(); pp(c, m, '#7a2a1a', 0.03);
+  for (let k = 0; k < 4; k++) piece(c, rectP(-8 + k * 4.4, -37, 2.6, 3), '#fbf2e8', { mul: 0.1 });         // the grin
+  pp(c, union(circ(20, -26, 6), circ(24, -34, 4.5)), terD, 0.05);                                       // tail curl
+  c.restore();
+}
+function hibiscus(c, x, y, r, seed) {
+  const q = rng(seed), p = new Path2D(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + q(); p.addPath(ell(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.62, r * 0.48, a)); }
+  pp(c, p, '#e2394a', 0.15); piece(c, circ(x, y, r * 0.25), '#a8182a', { mul: 0.3 }); pp(c, slab([x, y], [x + r * 0.8, y - r * 0.6], 1.6), '#f5c04a', 0.05);
+}
+function goyaPlate(c, x, y, s) {                        // goya champuru: green bitter-melon slices and egg on a plate
+  c.save(); c.translate(x, y); c.scale(s, s);
+  pp(c, ell(0, 0, 40, 13), '#f6f2ea', 0.2); piece(c, ell(0, -1, 32, 9), '#e6ddd0', { mul: 0.2 });
+  const r = rng(4101); for (let k = 0; k < 9; k++) { const gx = -24 + r() * 48, gy = -4 + r() * 6; pp(c, ell(gx, gy, 7, 3.4, r()), '#5f9a4a', 0.05); piece(c, ell(gx, gy, 4, 1.8, r()), '#9ac87a', { mul: 0.2 }); }
+  for (let k = 0; k < 5; k++) pp(c, ell(-20 + r() * 40, -5 + r() * 5, 5, 3), '#f5d04a', 0.05);
+  c.restore();
+}
+function pcOkinawa(c, W, H) {
+  skyBands(c, W, ['#2f8ae0', '#4a9ce6', '#6ab0ea', '#92c8ee', '#c8e4f2'], 40, 190, 4100);
+  for (const [x, y, w] of [[160, 90, 170], [560, 60, 220], [820, 130, 140]]) { tornPiece(c, ellipsePts(x, y, w / 2, 26, 30), '#fbfbff', { amp: 3, seed: 4110 + x, rimCol: '#ffffff', shadow: 0.06 }); tornPiece(c, ellipsePts(x - w * 0.2, y - 16, w * 0.3, 22, 24), '#fbfbff', { amp: 3, seed: 4111 + x, rim: 0, shadow: 0.04 }); }
+  // the sea: deep blue far out, then emerald, then turquoise over the sand
+  strip(c, -20, W + 20, x => 230 + 1.2 * fbm1(x / 90, 2), H, '#1f6aa8', { seed: 4102, rimCol: '#8ac8e8', amp: 1.2, shadow: 0.06 });
+  strip(c, -20, W + 20, x => 262 + 3 * Math.sin(x / 80), H, '#1fa8a0', { seed: 4103, rimCol: '#8ae0d0', amp: 2, shadow: 0.06 });
+  strip(c, -20, W + 20, x => 296 + 4 * Math.sin(x / 70 + 1), H, '#5ad0c0', { seed: 4104, rimCol: '#c8f4ea', amp: 2, shadow: 0.06 });
+  wavyGlints(c, 600, 250, 4, 120, 4105, '#ffffff', '#d6f6f0');
+  strip(c, -20, W + 20, x => 330 + 5 * Math.sin(x / 60), H, '#f6eedc', { seed: 4106, rimCol: '#ffffff', shadow: 0.15 });   // white sand
+  // an Okinawan house on the left: red tiles laid in white mortar, a shisa on the ridge
+  pp(c, rectP(-20, 250, 250, 140), '#e8dcc8', 0.2); pp(c, rectP(60, 300, 60, 90), '#7a5a3a', 0.1); pp(c, rectP(150, 290, 50, 40), '#8ab0c8', 0.05);
+  const roof = poly([[-40, 260], [270, 260], [230, 200], [0, 200]]); pp(c, roof, '#d8543a', 0.25);
+  clipped(c, roof, () => { for (let y = 200; y < 262; y += 10) piece(c, rectP(-40, y, 320, 2.4), '#fbf2e8', { mul: 0.2 }); for (let x = -40; x < 280; x += 14) piece(c, rectP(x, 196, 2, 70), '#b8432a', { mul: 0.2 }); });
+  shisa(c, 120, 204, 1.25, false);
+  // hibiscus bushes on the right
+  for (const [x, y, r] of [[820, 330, 70], [720, 350, 50]]) tornPiece(c, ellipsePts(x, y, r, r * 0.7, 26), '#3f8a4a', { amp: 3, seed: 4120 + x, rim: 0, shadow: 0.15 });
+  const rh = rng(4121); for (let k = 0; k < 10; k++) hibiscus(c, 680 + rh() * 210, 300 + rh() * 80, 11 + rh() * 5, 4122 + k);
+  // a woven mat on the sand where lunch was served
+  const mat = poly([[300, 470], [760, 460], [800, 600], [250, 610]]); pp(c, mat, '#d8b878', 0.2);
+  clipped(c, mat, () => { for (let k = 0; k < 20; k++) piece(c, slab([240 + k * 30, 460], [220 + k * 32, 610], 2), '#b8985a', { mul: 0.3 }); });
+}
+function pcOkinawaFront(c, W, H, res) {
+  pcOkinawa(c, W, H);
+  goyaPlate(c, 660, 520, 1.4);
+  pcParker(c, res, BOX_FLAT, 0.98, p => drawFlatB(p, 0, 'yuck'), 440, 578);                       // one bite of bitter melon, and he's flat out: "bleh"
+  vignette(c, W, H, '120,170,190', 0.45, 1.05);
+}
+
+// ---- Ayutthaya, Thailand (dressed: the Songkran shirt and sunglasses): old brick chedis at golden hour; an elephant showers him and he twirls ----
+function chedi(c, x, by, s, col) {                      // a bell-shaped brick stupa with a spire of rings
+  c.save(); c.translate(x, by); c.scale(s, s);
+  pp(c, rectP(-46, -20, 92, 20), shade(col, 0.9), 0.2); pp(c, rectP(-38, -34, 76, 14), col, 0.15);
+  const bell = new Path2D(); bell.moveTo(-34, -34); bell.quadraticCurveTo(-36, -96, 0, -104); bell.quadraticCurveTo(36, -96, 34, -34); bell.closePath(); pp(c, bell, col, 0.2);
+  clipped(c, bell, () => { piece(c, rectP(4, -110, 40, 80), shade(col, 0.8), { mul: 0.3 }); for (let k = 0; k < 10; k++) piece(c, rectP(-40, -40 - k * 7, 80, 1.4), shade(col, 0.75), { mul: 0.3 }); });
+  pp(c, rectP(-8, -116, 16, 12), col, 0.1); for (let k = 0; k < 7; k++) pp(c, ell(0, -120 - k * 7, 7 - k * 0.8, 3), col, 0.05);
+  pp(c, slab([0, -168], [0, -186], 2), col, 0.03);
+  c.restore();
+}
+function elephant(c, x, by, s, flip, spray) {
+  c.save(); c.translate(x, by); c.scale(flip ? -s : s, s);
+  const grey = '#9a9aa8', greyD = '#7a7a88';
+  for (const lx of [-46, 30]) pp(c, rectP(lx, -50, 20, 50), greyD, 0.1);
+  pp(c, union(ell(0, -74, 70, 46), circ(52, -96, 34)), grey, 0.22);
+  pp(c, poly([[-30, -112], [30, -112], [36, -60], [-36, -60]]), '#c8322e', 0.1); for (let k = 0; k < 6; k++) piece(c, circ(-26 + k * 10, -64, 3), '#f5c04a', { mul: 0.2 });   // a red saddle cloth with gold edging
+  for (const lx of [-34, 44]) pp(c, rectP(lx, -50, 22, 52), grey, 0.12);
+  pp(c, ell(40, -96, 22, 30, 0.2), '#8a8a98', 0.1);                                              // the ear
+  const tr = new Path2D(); tr.moveTo(76, -100); tr.quadraticCurveTo(110, -92, 112, -130); tr.quadraticCurveTo(116, -150, 104, -160); tr.lineTo(96, -152); tr.quadraticCurveTo(104, -140, 98, -124); tr.quadraticCurveTo(96, -104, 70, -84); tr.closePath();
+  pp(c, tr, grey, 0.12);                                                                           // the trunk, raised
+  c.fillStyle = '#2a2a32'; c.beginPath(); c.arc(64, -104, 3, 0, TAU); c.fill(); pp(c, slab([70, -84], [84, -76], 4), '#fbf6ea', 0.05);
+  c.restore();
+  if (spray) { const sx = flip ? x - 100 * s : x + 100 * s, sy = by - 158 * s, d = flip ? -1 : 1, r = rng(4201);   // the shower: an arc of water and drops
+    c.save(); c.strokeStyle = 'rgba(200,236,255,0.85)'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + d * 120, sy - 140, sx + d * 230, sy + 40); c.stroke(); c.restore();
+    for (let k = 0; k < 26; k++) { const u = r(), px = sx + d * (60 + u * 200) + (r() - 0.5) * 50, py = sy - 60 + u * 150 + (r() - 0.5) * 60; const p = new Path2D(); p.moveTo(px, py - 6); p.quadraticCurveTo(px + 4, py, px, py + 3); p.quadraticCurveTo(px - 4, py, px, py - 6); pp(c, p, '#bfe6f8', 0.05); } }
+}
+function pcAyutthaya(c, W, H) {
+  skyBands(c, W, ['#5a5aa0', '#c8708a', '#f2905a', '#f8b060', '#fcd890'], 40, 250, 4200);
+  glow(c, 220, 240, 240, '255,190,120', 0.6); tornPiece(c, ellipsePts(220, 244, 32, 32, 36), '#ffd98a', { amp: 1.2, seed: 4202, shadow: 0, rimCol: '#fff3cc' });
+  strip(c, -20, W + 20, x => 300 + 3 * fbm1(x / 60, 2), H, '#8a5a5a', { seed: 4203, rim: 0, shadow: 0.08 });
+  for (const [x, s] of [[120, 0.8], [330, 1.4], [520, 1.0], [700, 1.25], [860, 0.75]]) chedi(c, x, 330, s, x === 330 ? '#b8603a' : '#a85a3a');
+  const rt = rng(4204); for (let k = 0; k < 6; k++) { const x = 40 + k * 160 + rt() * 40; tornPiece(c, ellipsePts(x, 300, 40, 26, 22), '#4a6a3a', { amp: 2, seed: 4205 + k, rim: 0, shadow: 0.1 }); }
+  strip(c, -20, W + 20, x => 336 + 4 * fbm1(x / 80, 3), H, '#c89a5a', { seed: 4206, rimCol: '#e8c080', shadow: 0.15 });   // the warm earth of the old city
+  for (let k = 0; k < 7; k++) pp(c, rectP(60 + k * 120, 380 + (k % 2) * 30, 50, 16), '#a8603a', 0.15);   // fallen bricks, old walls
+  strip(c, -20, W + 20, x => 470 + 3 * fbm1(x / 90, 4), H, '#d8b070', { seed: 4207, rimCol: '#f0d090', shadow: 0.18 });
+  const rp = rng(4208); for (let k = 0; k < 18; k++) piece(c, ell(rp() * W, 500 + rp() * 90, 8 + rp() * 10, 2.4, 0), '#e8c890', { mul: 0.3 });   // puddles catching the light
+}
+function pcAyutthayaFront(c, W, H, res) {
+  pcAyutthaya(c, W, H);
+  elephant(c, 230, 560, 1.3, false, true);
+  const twirl = (k, w) => p => { p.scale(k, 1); drawStandB(p, { ...STAND0, expr: 'happy', wag: 0.3, pack: true, outfit: 'songkran' }); };
+  c.save(); c.globalAlpha = 0.22; pcParker(c, res, BOX_STAND, 0.84, twirl(-0.95), 640, 566); c.restore();     // a ghost of him a moment ago, facing the other way
+  c.save(); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 3.4; c.lineCap = 'round'; for (const [r, a0, a1] of [[110, 0.1, 1.5], [124, 3.3, 4.6], [96, 1.9, 2.8]]) { c.beginPath(); c.ellipse(630, 486, r, r * 0.32, 0, a0, a1); c.stroke(); } c.restore();   // the twirl
+  pcParker(c, res, BOX_STAND, 0.84, twirl(0.62), 630, 560);                                         // mid-twirl: half turned, like a paper cut-out spinning
+  vignette(c, W, H, '150,80,80', 0.42, 1.0);
+}
+
+// ---- West Lake, Hangzhou, in snow: the Broken Bridge, Leifeng Pagoda across the water, a plum tree in flower; he looks out from the bridge ----
+function leifeng(c, x, by, s) {                          // an octagonal pagoda of five storeys, golden-brown roofs
+  c.save(); c.translate(x, by); c.scale(s, s);
+  let y = 0;
+  for (let f = 0; f < 5; f++) { const w = 44 - f * 5, h = 22; pp(c, rectP(-w / 2, y - h, w, h), '#c87a3a', 0.12); piece(c, rectP(-w / 2 + 6, y - h + 5, w - 12, 10), '#e8a050', { mul: 0.2 }); y -= h; pp(c, poly([[-w / 2 - 12, y + 3], [w / 2 + 12, y + 3], [w / 2 + 2, y - 7], [-w / 2 - 2, y - 7]]), '#7a4a2a', 0.12); piece(c, poly([[-w / 2 - 12, y + 1], [w / 2 + 12, y + 1], [w / 2 + 6, y - 3], [-w / 2 - 6, y - 3]]), '#fbfbff', { mul: 0.1 }); y -= 7; }
+  pp(c, slab([0, y], [0, y - 22], 3), '#c8a050', 0.05);
+  c.restore();
+}
+function pcWestLake(c, W, H) {
+  skyBands(c, W, ['#a8b4c8', '#b8c2d2', '#c8d0dc', '#d8dee6', '#e6e8ec'], 40, 230, 4300);
+  // far hills under snow
+  strip(c, -20, W + 20, x => ridge(x, 4301, 250, 80, 260), H, '#9aa4b4', { seed: 4301, rimCol: '#f4f6fa', shadow: 0.06 });
+  strip(c, -20, W + 20, x => ridge(x, 4302, 270, 50, 200), H, '#8a96a6', { seed: 4302, rimCol: '#fbfbff', shadow: 0.08 });
+  leifeng(c, 700, 262, 1.15);
+  strip(c, -20, W + 20, x => 276 + 1.5 * fbm1(x / 80, 3), H, '#8aa0a4', { seed: 4303, rimCol: '#e6eef0', amp: 1.2, shadow: 0.1 });   // the lake, still and grey-green
+  c.save(); c.globalAlpha = 0.5; strip(c, -20, W + 20, x => 282 + 4 * Math.sin(x / 90), 300, '#f4f6f8', { seed: 4304, rim: 0, shadow: 0, amp: 3 }); c.restore();   // mist on the water
+  // the long causeway and the arched Broken Bridge, white with snow
+  pp(c, rectP(-20, 330, 420, 14), '#8a8a8a', 0.12); piece(c, rectP(-20, 326, 420, 6), '#fbfbff', { mul: 0.1 });
+  const br = new Path2D(); br.moveTo(380, 344); br.quadraticCurveTo(520, 260, 660, 344); br.lineTo(660, 352); br.lineTo(380, 352); br.closePath();
+  const arch = new Path2D(); arch.moveTo(470, 352); arch.quadraticCurveTo(520, 300, 570, 352); arch.closePath();
+  c.save(); castShadow(c, br, 3, 1, 3, 0.15); piece(c, br, '#a8a8a4', { mul: 0.3 }); c.globalCompositeOperation = 'destination-out'; c.fill(arch); c.restore();
+  piece(c, (() => { const p = new Path2D(); p.moveTo(380, 344); p.quadraticCurveTo(520, 260, 660, 344); p.lineTo(660, 338); p.quadraticCurveTo(520, 254, 380, 338); p.closePath(); return p; })(), '#fbfbff', { mul: 0.1 });   // snow along it
+  // bare willows
+  for (const x of [80, 230]) { pp(c, slab([x, 330], [x + 4, 250], 6), '#5a4a44', 0.12); c.save(); c.strokeStyle = 'rgba(90,74,68,0.8)'; c.lineWidth = 1.4; for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(x + 4, 256); c.quadraticCurveTo(x - 30 + k * 6, 260, x - 34 + k * 7, 300 + (k % 3) * 8); c.stroke(); } c.restore(); }
+}
+function pcWestLakeFront(c, W, H, res) {
+  pcWestLake(c, W, H);
+  // the stone railing of the bridge he's standing on, snow along its top
+  pp(c, rectP(-20, 446, W + 40, 60), '#b8b4ac', 0.25); for (let k = 0; k < 9; k++) pp(c, rectP(-10 + k * 110, 436, 20, 74), '#a8a49c', 0.15);
+  piece(c, rectP(-20, 440, W + 40, 8), '#fbfbff', { mul: 0.1 }); for (let k = 0; k < 9; k++) piece(c, ell(k * 110, 436, 13, 5), '#fbfbff', { mul: 0.1 });
+  pp(c, rectP(-20, 506, W + 40, 120), '#d8d6d0', 0.15); piece(c, rectP(-20, 506, W + 40, 10), '#fbfbff', { mul: 0.1 });
+  const rp = rng(4310); for (let k = 0; k < 8; k++) pp(c, ell(150 + k * 22, 560 + (k % 2) * 10, 5, 2.4), '#b8c0cc', 0);   // paw prints in the snow
+  pcParker(c, res, BOX_SILL, 0.62, p => drawSillB(p, 236, 0.15, -0.4), 500, 600);              // up on his hind legs, front paws on the railing, looking across at the pagoda
+  // a plum tree in flower, and snow falling
+  pp(c, slab([-10, 300], [140, 180], 10), '#4a3a36', 0.2); pp(c, slab([60, 240], [150, 260], 5), '#4a3a36', 0.1); pp(c, slab([100, 210], [190, 160], 4), '#4a3a36', 0.1);
+  const rb = rng(4311); for (let k = 0; k < 36; k++) flower(c, rb() * 200, 150 + rb() * 140, 5 + rb() * 3, ['#e8506a', '#f07890', '#d83a5a'][k % 3], 4312 + k, false);
+  const rf = rng(4313); for (let k = 0; k < 70; k++) { c.fillStyle = 'rgba(255,255,255,0.9)'; c.beginPath(); c.arc(rf() * W, rf() * H, 1.4 + rf() * 2.2, 0, TAU); c.fill(); }
+  vignette(c, W, H, '140,150,170', 0.45, 1.05);
+}
+
 const POSTCARDS = [
   { id: 'chiangmai', rare: false, front: pcChiangMaiFront, scene: pcChiangMai, stamp: '#c4533f', ink: '#6c4a6e' },
   { id: 'pai', front: pcPaiFront, scene: pcPai, ink: '#7a4a6e' },
@@ -2250,6 +2431,10 @@ const POSTCARDS = [
   { id: 'kamakura', front: pcKamakuraFront, scene: pcKamakura, ink: '#2f6a4a' },
   { id: 'erhai', front: pcErhaiFront, scene: pcErhai, ink: '#2a4a8a', outfit: 'tiedye' },
   { id: 'suzhou', front: pcSuzhouFront, scene: pcSuzhou, ink: '#4a4e56' },
+  { id: 'shifen', front: pcShifenFront, scene: pcShifen, ink: '#8a2e3a', outfit: 'flower' },
+  { id: 'okinawa', front: pcOkinawaFront, scene: pcOkinawa, ink: '#1f6aa8' },
+  { id: 'ayutthaya', front: pcAyutthayaFront, scene: pcAyutthaya, ink: '#8a4a2a', outfit: 'songkran' },
+  { id: 'westlake', front: pcWestLakeFront, scene: pcWestLake, ink: '#5a6478' },
   { id: 'meet-cat', meet: 'cat', front: pcMeetCatFront, scene: (c, W, H) => pcIstanbul(c, W, H, true), ink: '#6a3a5a' },
   { id: 'meet-peafowl', meet: 'peafowl', front: pcMeetPeafowlFront, scene: pcMeetPeafowl, ink: '#2f6a5a' },
   { id: 'meet-kinako', meet: 'kinako', front: pcMeetKinakoFront, scene: pcFushimi, ink: '#8a3a2e' },

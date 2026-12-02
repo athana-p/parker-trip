@@ -454,7 +454,8 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
   const scarfLater = !!o.scarf;
   // tail puff peeking out behind the rump
   c.save(); c.translate(-30, -40); c.rotate(wag); c.translate(30, 40); tail(c, -50, -62, 25); c.restore();
-  fp(c, union(limb([22, -84], [26, -9], 22, 20), ell(30, -8, 11, 6.5)), PK.furS, { sh: 0.14 });   // far front leg
+  const up = o.paws === 'up';                                                   // (postcards, 2026-12) sitting up, front paws raised to his chest
+  if (!up) fp(c, union(limb([22, -84], [26, -9], 22, 20), ell(30, -8, 11, 6.5)), PK.furS, { sh: 0.14 });   // far front leg
   const body = union(circ(-20, -40, 40), ell(-2, -72, 40, 56, 0.35), circ(22, -104, 32)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
   if (fit) wearTorso(c, fit, 'sit', body);                                     // his clothes (js/outfits.js), under the harness
@@ -468,8 +469,14 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
   fp(c, ell(40, -100, 24, 30), PK.fur, { sh: 0.12 });                          // chest ruff
   if (fit) wearTorso(c, fit, 'sit', ell(40, -100, 24, 30), 'chest');
   band(c, [46, -104], [44, -64], 9, PK.hBlue);                                  // light-blue chest strap
+  if (up) {                                                                     // forelegs bent up in front of his chest, paws dangling
+    fp(c, union(limb([26, -92], [62, -112], 20, 17), ell(66, -114, 11, 7, -0.4)), PK.furS, { sh: 0.14 });
+    fp(c, union(limb([38, -90], [78, -104], 22, 19), ell(82, -106, 12, 8, -0.4)), PK.fur, { sh: 0.14 });
+    if (fit) wearSleeve(c, fit, 'sit', 0, { sleeve: () => [[38, -90], [58, -98], 25, 23] });
+  } else {
   fp(c, union(limb([36, -86], [42, -9], 24, 22), ell(46, -8, 13, 7.5)), PK.fur, { sh: 0.14 }); // near front leg
   if (fit) wearSleeve(c, fit, 'sit');
+  }
   // neck loop under the chin: yellow (his right) → ring → green (his left)
   const p = new Path2D(); p.moveTo(-4, -118); p.quadraticCurveTo(30, -100, 70, -116); p.lineTo(70, -106); p.quadraticCurveTo(30, -88, -4, -108); p.closePath();
   clipped(c, union(body, ell(40, -100, 24, 30)), () => twoTone(c, p, 46, PK.hYellow, PK.hGreen)); ring(c, 46, -101, 3.5);
@@ -519,7 +526,7 @@ function drawDoorNap(c, expr = 'sleepy', br = 0) {
 }
 const BOX_DOOR = { w: 60, h: 66, ox: 30, oy: 62 };
 // flat out on a hot afternoon (stage 3): belly on the cool ground, hind legs stretched out behind, panting
-function drawFlatB(c, k = 0) {
+function drawFlatB(c, k = 0, expr = 'pant') {
   const br = k ? 1.2 : 0;
   tail(c, -84, -16, 19);
   fp(c, union(limb([-36, -12], [-100, -9], 17, 13), ell(-104, -8, 11, 6)), PK.furS, { sh: 0.14 });    // far hind leg, stretched back
@@ -536,7 +543,7 @@ function drawFlatB(c, k = 0) {
   fp(c, union(limb([-28, -10], [-94, -3], 19, 15), ell(-98, -3, 12, 6.5)), PK.fur, { sh: 0.16 });     // near hind leg, frog-style
   fp(c, union(limb([40, -12], [98, -5], 19, 17), ell(102, -5, 12, 7)), PK.fur, { sh: 0.14 });         // near front leg
   if (fit) { wearSleeve(c, fit, 'flat'); wearNeck(c, fit, 'flat'); }
-  c.save(); c.translate(88, -42 - br * 0.4); c.rotate(0.1); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, 'pant'); if (fit) wearHead(c, fit, 'q'); c.restore();
+  c.save(); c.translate(88, -42 - br * 0.4); c.rotate(0.1); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, expr); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_FLAT = { w: 320, h: 150, ox: 140, oy: 128 };
 // sniffing: standing, head low, two drawings (sniff-sniff)

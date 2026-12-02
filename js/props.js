@@ -337,6 +337,22 @@ function drawSouvenir(c, id, s = 1) {
       piece(c, slab([-12, -26], [10, -46], 1.4), '#6a4a3a', { mul: 0.3 }); for (const [x, y] of [[-6, -32], [2, -40], [8, -44], [-2, -36]]) piece(c, circ(x, y, 2.4), '#e2576a', { mul: 0.2 });
       break;
     }
+    case 'shifen': {         // a little sky lantern on a stand, a wish brushed on it
+      P(rectP(-12, -4, 24, 4), '#7a4a2a'); P(slab([0, -4], [0, -12], 2.4), '#7a4a2a', 0.05);
+      P(poly([[-15, -48], [15, -48], [11, -12], [-11, -12]]), '#e2574a'); piece(c, rectP(-1.5, -48, 3, 36), '#c8443a', { mul: 0.3 });
+      c.save(); c.strokeStyle = 'rgba(90,30,20,0.7)'; c.lineWidth = 1.4; c.lineCap = 'round'; for (const [x, y] of [[-8, -38], [-7, -30], [4, -40], [5, -31]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 4, y + 4); c.stroke(); } c.restore();
+      glow(c, 0, -20, 14, '255,220,150', 0.6); P(rectP(-11, -13, 22, 2.4), '#5a3a2a', 0.03);
+      break;
+    }
+    case 'okinawa': shisa(c, -4, 0, 0.8, false); break;     // a little shisa
+    case 'ayutthaya': elephant(c, -8, 0, 0.26, false, false); break;   // a little elephant in its red saddle cloth
+    case 'westlake': {       // a little bamboo basket of Longjing tea leaves
+      P(poly([[-18, -26], [18, -26], [14, 0], [-14, 0]]), '#c8a060');
+      for (let k = 0; k < 6; k++) piece(c, rectP(-18, -24 + k * 4, 36, 1.4), '#a8803e', { mul: 0.3 });
+      for (let k = 0; k < 9; k++) P(ell(-12 + (k % 5) * 6, -28 - Math.floor(k / 5) * 4, 4, 1.8, (k % 3) - 1), '#6a9a4a', 0.03);
+      P(slab([-16, -26], [16, -26], 3), '#a8803e', 0.05);
+      break;
+    }
     case 'tekapo': {         // a jar of stars
       const j = new Path2D(); j.roundRect ? j.roundRect(-16, -38, 32, 38, 7) : j.rect(-16, -38, 32, 38);
       P(j, '#2c3561'); P(rectP(-13, -44, 26, 7), '#c9a26e', 0.1);
@@ -412,5 +428,9 @@ const SOUVENIR_BOX = {
   kamakura: { w: 66, h: 45, ox: 32, oy: 42 },
   erhai: { w: 52, h: 38, ox: 25, oy: 35 },
   suzhou: { w: 50, h: 67, ox: 24, oy: 60 },
+  shifen: { w: 39, h: 58, ox: 19, oy: 51 },
+  okinawa: { w: 52, h: 69, ox: 30, oy: 61 },
+  ayutthaya: { w: 55, h: 50, ox: 30, oy: 45 },
+  westlake: { w: 45, h: 46, ox: 22, oy: 39 },
 };
 for (const id in SOUVENIR_BOX) ART.def('souvenir.' + id, { group: 'souvenir', box: SOUVENIR_BOX[id], stick: false, draw: (c, a) => drawSouvenir(c, id, +((a && a[0]) === undefined ? 1 : a[0])), note: 'size' });
