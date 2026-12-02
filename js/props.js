@@ -353,6 +353,29 @@ function drawSouvenir(c, id, s = 1) {
       P(slab([-16, -26], [16, -26], 3), '#a8803e', 0.05);
       break;
     }
+    case 'lijiang': {        // a little notebook of rough Dongba paper, tied with string, a pictograph on the cover
+      P(rectP(-18, -40, 34, 40), '#e8d8b0'); piece(c, rectP(-18, -40, 5, 40), '#c8b48a', { mul: 0.3 }); for (let k = 0; k < 3; k++) piece(c, circ(-15.5, -32 + k * 12, 1.4), '#7a5a3a', { mul: 0.2 });
+      c.save(); c.strokeStyle = '#5a3a2a'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.arc(2, -24, 6, 0, TAU); c.moveTo(-6, -12); c.lineTo(10, -12); c.moveTo(2, -18); c.lineTo(2, -12); c.stroke(); c.restore();   // a little sun pictograph
+      break;
+    }
+    case 'wuzhen': {         // a blue print cloth pouch, drawstring at the top
+      const b = new Path2D(); b.moveTo(-16, -30); b.quadraticCurveTo(-22, -4, -14, 0); b.lineTo(14, 0); b.quadraticCurveTo(22, -4, 16, -30); b.closePath(); P(b, '#24407a');
+      clipped(c, b, () => { for (let y = -28; y < 0; y += 9) for (let x = -16 + (y % 2 ? 4 : 0); x < 18; x += 9) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; piece(c, ell(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 1.6, 1, a), '#eef2f8', { mul: 0.1 }); } });
+      P(ell(0, -31, 17, 4), '#1e3668', 0.05); P(slab([-4, -32], [-10, -42], 1.6), '#eef2f8', 0.03); P(slab([4, -32], [10, -42], 1.6), '#eef2f8', 0.03);
+      break;
+    }
+    case 'milford': {        // a kiwi plush
+      P(ell(0, -16, 18, 15), '#8a6a4a'); for (let k = 0; k < 10; k++) piece(c, slab([-12 + k * 2.6, -26], [-14 + k * 2.6, -8], 1), '#6a4e34', { mul: 0.2 });
+      P(slab([12, -20], [34, -10], 2.4), '#d8b878', 0.05); c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(11, -22, 1.8, 0, TAU); c.fill();
+      for (const x of [-6, 6]) P(slab([x, -3], [x, 2], 2.6), '#d8b878', 0.03);
+      break;
+    }
+    case 'whitetemple': {    // a little white wind chime with a glinting tip
+      P(rectP(-14, -52, 28, 5), '#f6f8fa'); c.save(); c.strokeStyle = '#a8b0b8'; c.lineWidth = 1; for (const x of [-10, -3, 4, 11]) { c.beginPath(); c.moveTo(x, -47); c.lineTo(x, -36 + (x % 2 ? 4 : 0)); c.stroke(); } c.restore();
+      for (const x of [-10, -3, 4, 11]) P(rectP(x - 2, -36 + (x % 2 ? 4 : 0), 4, 14), '#eef2f6', 0.05);
+      P(poly([[-8, -14], [8, -14], [0, 0]]), '#f6f8fa'); piece(c, poly([[0, -12], [2, -7], [0, -2], [-2, -7]]), '#c8dcf0', { mul: 0.1 });
+      break;
+    }
     case 'tekapo': {         // a jar of stars
       const j = new Path2D(); j.roundRect ? j.roundRect(-16, -38, 32, 38, 7) : j.rect(-16, -38, 32, 38);
       P(j, '#2c3561'); P(rectP(-13, -44, 26, 7), '#c9a26e', 0.1);
@@ -432,5 +455,9 @@ const SOUVENIR_BOX = {
   okinawa: { w: 52, h: 69, ox: 30, oy: 61 },
   ayutthaya: { w: 55, h: 50, ox: 30, oy: 45 },
   westlake: { w: 45, h: 46, ox: 22, oy: 39 },
+  lijiang: { w: 44, h: 50, ox: 22, oy: 43 },
+  wuzhen: { w: 47, h: 53, ox: 23, oy: 46 },
+  milford: { w: 60, h: 40, ox: 22, oy: 34 },
+  whitetemple: { w: 37, h: 60, ox: 18, oy: 55 },
 };
 for (const id in SOUVENIR_BOX) ART.def('souvenir.' + id, { group: 'souvenir', box: SOUVENIR_BOX[id], stick: false, draw: (c, a) => drawSouvenir(c, id, +((a && a[0]) === undefined ? 1 : a[0])), note: 'size' });

@@ -750,7 +750,7 @@ function drawShakeB(c, k = 0, o = {}) {
   for (const s of [-1, 1]) fp(c, union(limb([s * 30, -52], [s * 34, -8], 18, 16), ell(s * 36, -6, 12, 7)), PK.furS, { sh: 0.14 });   // hind legs behind
   const body = ell(d * 4, -72, 46, 36, d * 0.08);
   const spikes = new Path2D(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = d * 4 + Math.cos(a) * 44, y = -72 + Math.sin(a) * 34; spikes.addPath(poly([[x - Math.sin(a) * 6, y + Math.cos(a) * 6], [x + Math.cos(a) * 12, y + Math.sin(a) * 12], [x + Math.sin(a) * 6, y - Math.cos(a) * 6]])); }
-  const fit = WEAR;
+  const fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, union(body, spikes), PK.fur, { sh: 0.16 });                         // wet, spiky outline
   if (fit) wearTorso(c, fit, 'shake', body);
   if (o.pack) for (const s of [-1, 1]) band(c, [s * 30, -100], [s * 36, -62], 7, '#c7453a', { sh: 0.12 });

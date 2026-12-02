@@ -2353,10 +2353,7 @@ function pcAyutthaya(c, W, H) {
 function pcAyutthayaFront(c, W, H, res) {
   pcAyutthaya(c, W, H);
   elephant(c, 230, 560, 1.3, false, true);
-  const twirl = (k, w) => p => { p.scale(k, 1); drawStandB(p, { ...STAND0, expr: 'happy', wag: 0.3, pack: true, outfit: 'songkran' }); };
-  c.save(); c.globalAlpha = 0.22; pcParker(c, res, BOX_STAND, 0.84, twirl(-0.95), 640, 566); c.restore();     // a ghost of him a moment ago, facing the other way
-  c.save(); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 3.4; c.lineCap = 'round'; for (const [r, a0, a1] of [[110, 0.1, 1.5], [124, 3.3, 4.6], [96, 1.9, 2.8]]) { c.beginPath(); c.ellipse(630, 486, r, r * 0.32, 0, a0, a1); c.stroke(); } c.restore();   // the twirl
-  pcParker(c, res, BOX_STAND, 0.84, twirl(0.62), 630, 560);                                         // mid-twirl: half turned, like a paper cut-out spinning
+  pcParker(c, res, BOX_SHAKE, 0.86, p => drawShakeB(p, 1, { pack: true, outfit: 'songkran' }), 640, 580);          // soaked by the elephant: a big shake, drops flying
   vignette(c, W, H, '150,80,80', 0.42, 1.0);
 }
 
@@ -2400,6 +2397,148 @@ function pcWestLakeFront(c, W, H, res) {
   vignette(c, W, H, '140,150,170', 0.45, 1.05);
 }
 
+// ---- Lijiang Old Town (dressed: the tie-dye cape): morning, Jade Dragon Snow Mountain over the grey-tiled roofs, a big waterwheel, a stone lane; a long stretch in the sun ----
+function naxiRoofs(c, x0, x1, by, seed) {               // rows of grey tiled roofs with upturned corners, stepping up the hill
+  const r = rng(seed);
+  for (let row = 0; row < 3; row++) { let x = x0 - row * 30; const y = by - row * 34;
+    while (x < x1) { const w = 90 + r() * 50, wall = ['#f2e6d0', '#e8d8bc', '#ead2b0'][Math.floor(r() * 3)];
+      pp(c, rectP(x, y - 30, w, 30), wall, 0.12); pp(c, rectP(x + w * 0.4, y - 22, 14, 18), '#8a5a3a', 0.05);
+      const roof = poly([[x - 12, y - 28], [x + w + 12, y - 28], [x + w - 4, y - 46], [x + 4, y - 46]]); pp(c, roof, '#5a5e68', 0.15);
+      clipped(c, roof, () => { for (let k = 0; k < w + 24; k += 6) piece(c, rectP(x - 12 + k, y - 48, 2, 22), '#464a54', { mul: 0.4 }); });
+      for (const [ex, d] of [[x - 12, -1], [x + w + 12, 1]]) pp(c, poly([[ex, y - 28], [ex + d * 8, y - 38], [ex - d * 2, y - 32]]), '#5a5e68', 0.05);
+      x += w + 18; } }
+}
+function waterwheel(c, x, y, r, t) {
+  c.save(); c.translate(x, y);
+  pp(c, circ(0, 0, r), '#8a6a4a', 0.25); piece(c, circ(0, 0, r - 10), '#a8885e', { mul: 0.3 });
+  c.save(); c.rotate(t); for (let k = 0; k < 12; k++) { c.rotate(TAU / 12); pp(c, rectP(-3, -r, 6, r), '#6a4a32', 0.05); pp(c, rectP(-10, -r - 6, 20, 10), '#7a5a3a', 0.08); } c.restore();
+  pp(c, circ(0, 0, 10), '#5a3a2a', 0.1);
+  c.restore();
+}
+function pcLijiang(c, W, H) {
+  skyBands(c, W, ['#5aa0e0', '#78b2e6', '#98c6ec', '#bcdaee', '#e0ecee'], 40, 200, 4400);
+  // Jade Dragon Snow Mountain: a long jagged white range
+  const pk = [[-20, 230], [60, 170], [120, 196], [200, 120], [250, 150], [320, 96], [380, 140], [440, 110], [520, 160], [600, 130], [680, 176], [760, 150], [840, 190], [920, 170], [920, 260], [-20, 260]];
+  const m = tornPiece(c, pk, '#8a9ab8', { amp: 2.5, seed: 4401, rimCol: '#b8c4d8', shadow: 0.08 });
+  clipped(c, m, () => { for (let i = 1; i < pk.length - 2; i++) { const [px, py] = pk[i]; piece(c, poly([[px - 40, py + 50], [px, py - 2], [px + 36, py + 46], [px + 12, py + 36], [px, py + 54], [px - 14, py + 38]]), '#fbfbff', { mul: 0.2, scr: 0.2 }); } });
+  strip(c, -20, W + 20, x => 250 + 8 * fbm1(x / 80, 2), H, '#5f8a5a', { seed: 4402, rimCol: '#8ab080', shadow: 0.1 });
+  naxiRoofs(c, -20, W + 20, 360, 4403);
+  // a stone channel of clear water running across, the waterwheel turning on the left, a little stone bridge
+  pp(c, rectP(-20, 370, W + 40, 40), '#4aa0b8', 0.12); wavyGlints(c, 600, 380, 3, 120, 4404, '#ffffff', '#d6f0f6');
+  pp(c, rectP(-20, 364, W + 40, 8), '#b8ae9e', 0.1); pp(c, rectP(-20, 408, W + 40, 8), '#a89e8e', 0.1);
+  waterwheel(c, 110, 340, 70, 0.3);
+  const br = new Path2D(); br.moveTo(520, 372); br.quadraticCurveTo(600, 336, 680, 372); br.lineTo(680, 380); br.quadraticCurveTo(600, 356, 520, 380); br.closePath(); pp(c, br, '#c8beae', 0.15);
+  for (const [x, y] of [[300, 300], [380, 300], [760, 290]]) redLantern(c, x, y, 0.55);
+  // the stone-paved lane in the sun
+  strip(c, -20, W + 20, x => 416 + 2 * fbm1(x / 80, 5), H, '#c8b89e', { seed: 4405, rimCol: '#e8dcc4', shadow: 0.15 });
+  const rc = rng(4406); for (let row = 0; row < 8; row++) for (let k = 0; k < 14; k++) { const x = -30 + k * 70 + (row % 2) * 35 + rc() * 10, y = 430 + row * 22 + row * row * 0.8; piece(c, ell(x, y, 30 + row * 2, 8 + row), ['#d4c4a8', '#c4b498', '#dccdb0'][(k + row) % 3], { mul: 0.4, scr: 0.15 }); }
+  glow(c, 700, 120, 260, '255,240,200', 0.35);
+}
+function pcLijiangFront(c, W, H, res) {
+  pcLijiang(c, W, H);
+  pcParker(c, res, BOX_STAND, 0.86, p => drawStandB(p, { ...STAND0, tilt: -0.08, legK: 1.15, legs: { fn: { a: 0.35, lift: 0 }, ff: { a: 0.25, lift: 0 }, hn: { a: -1.1, lift: 12 }, hf: { a: -0.3, lift: 0 } }, head: { view: 'side', dx: 4, dy: -10, rot: -0.32 }, expr: 'sleepy', wag: -0.2, pack: true, outfit: 'tiedye' }), 440, 572);   // a long morning stretch, one hind leg pushed out behind
+  for (const [x, y] of [[520, 380], [540, 360], [508, 360]]) { c.save(); c.strokeStyle = 'rgba(255,236,170,0.9)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 10, y - 10); c.stroke(); c.restore(); }   // a little "mmm" of effort
+  vignette(c, W, H, '140,150,170', 0.45, 1.05);
+}
+
+// ---- Wuzhen water town (dressed: the blue-print jacket and felt hat): blue hour, white walls and stepped gables on the canal, lanterns, a stone arch; he's seasick in the boat ----
+function wuzhenHouse(c, x, by, w, h) {
+  pp(c, rectP(x, by - h, w, h), '#eae6de', 0.2);
+  const g = poly([[x, by - h], [x, by - h - 16], [x + w * 0.25, by - h - 16], [x + w * 0.25, by - h - 30], [x + w * 0.75, by - h - 30], [x + w * 0.75, by - h - 16], [x + w, by - h - 16], [x + w, by - h]]);
+  pp(c, g, '#eae6de', 0.15); for (const [a, b, y] of [[0, 0.25, -16], [0.25, 0.75, -30], [0.75, 1, -16]]) pp(c, rectP(x + w * a - 4, by - h + y - 5, w * (b - a) + 8, 6), '#3a3a42', 0.08);   // stepped "horse-head" gables
+  for (let k = 0; k < 2; k++) { const wx = x + w * (0.2 + k * 0.45); glow(c, wx + 12, by - h * 0.55, 24, '255,200,120', 0.6); pp(c, rectP(wx, by - h * 0.65, 24, 22), '#ffd27a', 0.05); }
+  pp(c, rectP(x, by - 18, w, 18), '#5a4a42', 0.1); for (let k = 0; k < w / 16; k++) piece(c, rectP(x + 4 + k * 16, by - 16, 2, 16), '#3a2e2a', { mul: 0.3 });   // the wooden waterside storey
+}
+function wupengBoat(c, x, y, s) {                       // a little black-awning boat
+  c.save(); c.translate(x, y); c.scale(s, s);
+  pp(c, poly([[-120, -10], [110, -10], [140, -30], [120, 6], [-104, 8], [-136, -26]]), '#6a4a32', 0.25); piece(c, rectP(-120, -10, 230, 4), '#8a6a4a', { mul: 0.3 });
+  const aw = new Path2D(); aw.moveTo(-70, -10); aw.quadraticCurveTo(-60, -62, 0, -64); aw.quadraticCurveTo(60, -62, 70, -10); aw.closePath(); pp(c, aw, '#2a2a30', 0.2);
+  clipped(c, aw, () => { for (let k = -70; k < 70; k += 10) piece(c, rectP(k, -70, 2, 70), '#3a3a42', { mul: 0.4 }); });
+  pp(c, slab([-130, -24], [-180, 40], 3), '#7a5a3a', 0.05);                                        // the scull
+  c.restore();
+}
+function pcWuzhen(c, W, H) {
+  skyBands(c, W, ['#1e2a5a', '#2e3a72', '#4a4a86', '#6a5a92', '#9a7aa0'], 40, 220, 4500);
+  glow(c, 760, 80, 70, '255,240,200', 0.4); tornPiece(c, ellipsePts(760, 80, 18, 18, 26), '#fff2c4', { amp: 1, seed: 4501, shadow: 0, rimCol: '#fffbe8' });
+  let x = -20; const r = rng(4502); while (x < W) { const w = 110 + r() * 60, h = 120 + r() * 40; wuzhenHouse(c, x, 320, w, h); x += w + 6; }
+  const br = new Path2D(); br.moveTo(330, 330); br.quadraticCurveTo(450, 230, 570, 330); br.lineTo(570, 344); br.lineTo(330, 344); br.closePath();
+  const arch = new Path2D(); arch.moveTo(390, 344); arch.quadraticCurveTo(450, 270, 510, 344); arch.closePath();
+  c.save(); castShadow(c, br, 3, 1, 3, 0.2); piece(c, br, '#8a8a92', { mul: 0.3 }); c.globalCompositeOperation = 'destination-out'; c.fill(arch); c.restore();
+  for (let k = 0; k < 6; k++) redLantern(c, 120 + k * 140, 220 + (k % 2) * 14, 0.6);
+  strip(c, -20, W + 20, x => 330 + 1.5 * fbm1(x / 80, 3), H, '#24305e', { seed: 4503, rimCol: '#5a6aa0', amp: 1.2, shadow: 0.12 });   // the canal
+  for (let k = 0; k < 6; k++) { const lx = 120 + k * 140; c.save(); c.globalAlpha = 0.5; glow(c, lx, 380 + (k % 2) * 10, 30, '255,160,110', 0.7); piece(c, rectP(lx - 6, 360, 12, 40), '#e2574a', { mul: 0.2 }); c.restore(); }   // lantern reflections
+  wavyGlints(c, 450, 360, 4, 120, 4504, '#ffd98a', '#f6b06a');
+}
+function pcWuzhenFront(c, W, H, res) {
+  pcWuzhen(c, W, H);
+  pcParker(c, res, BOX_SIT, 0.7, p => drawSitB(p, 'dizzy', 0, { outfit: 'bluecloth', headRot: 0.18 }), 520, 500);   // rocked by the boat: seasick, spinning eyes
+  wupengBoat(c, 440, 530, 1.5);
+  c.save(); c.strokeStyle = 'rgba(200,210,255,0.7)'; c.lineWidth = 2.4; for (const k of [0, 1]) { c.beginPath(); c.ellipse(440, 550 + k * 12, 260 - k * 40, 10, 0, 0.1, Math.PI - 0.1); c.stroke(); } c.restore();   // the rocking
+  vignette(c, W, H, '40,40,90', 0.42, 1.0);
+}
+
+// ---- Milford Sound (dressed: the little yellow raincoat): rain, sheer green cliffs, Mitre Peak, waterfalls, a seal; he stands frozen in the downpour, "-_-" ----
+function pcMilford(c, W, H) {
+  skyBands(c, W, ['#7a8a96', '#8a98a2', '#9aa6ae', '#aab4ba', '#bcc4c6'], 40, 220, 4600);
+  for (const [x, y, w] of [[200, 110, 300], [640, 80, 340]]) tornPiece(c, ellipsePts(x, y, w / 2, 30, 30), '#c8ced2', { amp: 3, seed: 4601 + x, rim: 0, shadow: 0.04 });
+  // Mitre Peak and the fjord walls
+  tornPiece(c, [[380, 330], [470, 150], [520, 70], [540, 60], [580, 170], [640, 330]], '#3f5a4a', { amp: 2, seed: 4602, rimCol: '#5a7a66', shadow: 0.1 });
+  tornPiece(c, [[-20, 330], [-20, 100], [60, 120], [140, 180], [240, 230], [300, 330]], '#2f4a3a', { amp: 3, seed: 4603, rimCol: '#4a6a56', shadow: 0.12 });
+  tornPiece(c, [[620, 330], [700, 210], [790, 140], [860, 110], [920, 120], [920, 330]], '#2f4a3a', { amp: 3, seed: 4604, rimCol: '#4a6a56', shadow: 0.12 });
+  for (const [x, y0, y1, w] of [[100, 150, 322, 10], [790, 150, 322, 14], [850, 200, 322, 8]]) {      // waterfalls: a ribbon widening as it falls, streaks, spray at the bottom
+    const f = poly([[x - w * 0.4, y0], [x + w * 0.4, y0], [x + w * 1.4, y1], [x - w * 1.4, y1]]); pp(c, f, '#e6eef2', 0.05);
+    clipped(c, f, () => { for (let k = -2; k <= 2; k++) piece(c, slab([x + k * w * 0.2, y0], [x + k * w * 0.7, y1], 1.4), '#ffffff', { mul: 0 }); });
+    c.save(); c.globalAlpha = 0.7; for (let k = 0; k < 3; k++) tornPiece(c, ellipsePts(x + (k - 1) * w, y1 - 2 - k * 3, w * 1.4, 7, 16), '#ffffff', { amp: 2, seed: x + k, rim: 0, shadow: 0 }); c.restore();
+  }
+  strip(c, -20, W + 20, x => 330 + 1.5 * fbm1(x / 80, 3), H, '#3a5a62', { seed: 4605, rimCol: '#8aa4aa', amp: 1.2, shadow: 0.1 });   // dark water
+  tornPiece(c, [[620, 420], [660, 396], [760, 392], [800, 420]], '#5a5a5e', { amp: 2, seed: 4606, rimCol: '#7a7a80', shadow: 0.15 });   // a rock out in the water
+  c.save(); c.translate(700, 400); pp(c, union(ell(0, -10, 36, 14), circ(30, -20, 11)), '#6a6058', 0.15); c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(34, -22, 1.8, 0, TAU); c.fill(); pp(c, poly([[-34, -8], [-50, -18], [-48, -2]]), '#5a5048', 0.05); c.restore();   // a fur seal, quite happy in the rain
+  strip(c, -20, W + 20, x => 470 + 6 * fbm1(x / 60, 4), H, '#5a5c5a', { seed: 4607, rimCol: '#7a7c7a', shadow: 0.2 });   // the wet rocky shore
+  const rp = rng(4608); for (let k = 0; k < 8; k++) piece(c, ell(rp() * W, 500 + rp() * 90, 30 + rp() * 30, 5, 0), '#7a8a92', { mul: 0.3 });   // puddles
+  c.save(); c.strokeStyle = 'rgba(220,230,240,0.55)'; c.lineWidth = 1.6; const rr = rng(4609); for (let k = 0; k < 120; k++) { const x = rr() * W, y = rr() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 5, y + 18); c.stroke(); } c.restore();   // rain
+}
+function pcMilfordFront(c, W, H, res) {
+  pcMilford(c, W, H);
+  pcParker(c, res, BOX_STAND, 0.86, p => drawStandB(p, { ...STAND0, bob: 4, legs: { fn: { a: 0.24, lift: 0 }, ff: { a: 0.14, lift: 0 }, hn: { a: -0.24, lift: 0 }, hf: { a: -0.14, lift: 0 } }, head: { view: 'q', dx: -8, dy: 8, rot: 0 }, expr: 'flat', outfit: 'raincoat' }), 400, 566);   // frozen stiff in the downpour
+  for (const [x, y] of [[332, 468], [470, 470], [350, 500], [460, 506]]) { const p = new Path2D(); p.moveTo(x, y - 7); p.quadraticCurveTo(x + 5, y, x, y + 4); p.quadraticCurveTo(x - 5, y, x, y - 7); pp(c, p, '#bfe0f4', 0.05); }   // drips off his hat
+  c.save(); c.strokeStyle = 'rgba(220,230,240,0.7)'; c.lineWidth = 1.8; const rr = rng(4610); for (let k = 0; k < 30; k++) { const x = rr() * W, y = rr() * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 6, y + 22); c.stroke(); } c.restore();   // rain in front of him too
+  vignette(c, W, H, '90,110,120', 0.45, 1.05);
+}
+
+// ---- Wat Rong Khun, the White Temple, Chiang Rai: dazzling white and glinting glass; a white dog in front of it — "where did he go?" ----
+function whiteTemple(c, x, by, s) {
+  c.save(); c.translate(x, by); c.scale(s, s);
+  const wh = '#f6f8fa', sh = '#d8e0ea', glint = (gx, gy) => piece(c, poly([[gx, gy - 4], [gx + 2, gy], [gx, gy + 4], [gx - 2, gy]]), '#c8dcf0', { mul: 0.1 });
+  pp(c, rectP(-150, -60, 300, 60), wh, 0.2); for (let k = 0; k < 7; k++) pp(c, rectP(-140 + k * 46, -54, 22, 44), sh, 0.03);   // the hall
+  for (let t = 0; t < 3; t++) {                                                                       // three tiers of roofs, with spiky finials
+    const w = 170 - t * 40, y = -60 - t * 46;
+    const roof = poly([[-w, y], [w, y], [w * 0.55, y - 50], [-w * 0.55, y - 50]]); pp(c, roof, wh, 0.2);
+    clipped(c, roof, () => { piece(c, rectP(0, y - 60, w + 10, 70), sh, { mul: 0.3 }); for (let k = -w; k < w; k += 14) glint(k, y - 20); });
+    for (const d of [-1, 1]) { pp(c, slab([d * w, y], [d * (w + 22), y - 26], 4), wh, 0.05); pp(c, slab([d * w * 0.55, y - 50], [d * (w * 0.55 + 8), y - 74], 3), wh, 0.05); }
+  }
+  pp(c, slab([0, -248], [0, -300], 4), wh, 0.05); for (let k = 0; k < 6; k++) pp(c, ell(0, -256 - k * 8, 8 - k, 2.4), wh, 0.03);
+  c.restore();
+}
+function pcWhiteTemple(c, W, H) {
+  skyBands(c, W, ['#3a8ae8', '#5aa0ec', '#7ab6f0', '#a8d0f4', '#d4e8f8'], 40, 220, 4700);
+  glow(c, 450, 160, 300, '255,255,255', 0.4);
+  strip(c, -20, W + 20, x => 330 + 4 * fbm1(x / 90, 2), H, '#5f9a5a', { seed: 4701, rimCol: '#8ac07a', shadow: 0.1 });
+  for (const x of [60, 840]) { pp(c, rectP(x - 3, 250, 6, 80), '#5a4a3a', 0.1); tornPiece(c, ellipsePts(x, 240, 50, 40, 24), '#4f8a4a', { amp: 2, seed: x, rim: 0, shadow: 0.12 }); }
+  pp(c, rectP(760, 280, 70, 56), '#e8b830', 0.15); pp(c, poly([[750, 282], [840, 282], [795, 240]]), '#f5c84a', 0.12);   // the golden building to one side
+  whiteTemple(c, 450, 360, 1.15);
+  strip(c, -20, W + 20, x => 362 + 2 * fbm1(x / 80, 3), H, '#a8d8ec', { seed: 4702, rimCol: '#e8f6fc', amp: 1.5, shadow: 0.12 });   // the pond, mirror-still
+  c.save(); c.globalAlpha = 0.35; c.translate(0, 724); c.scale(1, -1); whiteTemple(c, 450, 360, 1.15); c.restore();   // its reflection
+  // the white bridge path towards it
+  pp(c, poly([[330, 610], [570, 610], [500, 420], [400, 420]]), '#f2f4f6', 0.2);
+  for (const d of [-1, 1]) for (let k = 0; k < 6; k++) { const u = k / 6, x = lerp(d < 0 ? 400 : 500, d < 0 ? 330 : 570, u), y = lerp(420, 610, u); pp(c, rectP(x - 5, y - 24 - u * 14, 10, 24 + u * 14), '#e6eaee', 0.05); }
+  const rg = rng(4703); for (let k = 0; k < 30; k++) { const x = 300 + rg() * 300, y = 120 + rg() * 260; c.save(); c.globalAlpha = 0.8; piece(c, poly([[x, y - 5], [x + 1.6, y], [x, y + 5], [x - 1.6, y]]), '#ffffff', { mul: 0 }); c.restore(); }   // glints
+}
+function pcWhiteTempleFront(c, W, H, res) {
+  pcWhiteTemple(c, W, H);
+  pcParker(c, res, BOX_STAND, 0.82, p => drawStandB(p, { ...STAND0, head: { view: 'q', dx: -6, dy: 6, rot: 0.05 }, expr: 'sweat', wag: 0.1, pack: true }), 470, 590);   // a white dog in front of a white temple: "can you even see me?"
+  vignette(c, W, H, '120,150,190', 0.45, 1.05);
+}
+
 const POSTCARDS = [
   { id: 'chiangmai', rare: false, front: pcChiangMaiFront, scene: pcChiangMai, stamp: '#c4533f', ink: '#6c4a6e' },
   { id: 'pai', front: pcPaiFront, scene: pcPai, ink: '#7a4a6e' },
@@ -2435,6 +2574,10 @@ const POSTCARDS = [
   { id: 'okinawa', front: pcOkinawaFront, scene: pcOkinawa, ink: '#1f6aa8' },
   { id: 'ayutthaya', front: pcAyutthayaFront, scene: pcAyutthaya, ink: '#8a4a2a', outfit: 'songkran' },
   { id: 'westlake', front: pcWestLakeFront, scene: pcWestLake, ink: '#5a6478' },
+  { id: 'lijiang', front: pcLijiangFront, scene: pcLijiang, ink: '#5a5e68', outfit: 'tiedye' },
+  { id: 'wuzhen', front: pcWuzhenFront, scene: pcWuzhen, ink: '#2e3a72', outfit: 'bluecloth' },
+  { id: 'milford', front: pcMilfordFront, scene: pcMilford, ink: '#3f5a4a', outfit: 'raincoat' },
+  { id: 'whitetemple', front: pcWhiteTempleFront, scene: pcWhiteTemple, ink: '#3a6ab0' },
   { id: 'meet-cat', meet: 'cat', front: pcMeetCatFront, scene: (c, W, H) => pcIstanbul(c, W, H, true), ink: '#6a3a5a' },
   { id: 'meet-peafowl', meet: 'peafowl', front: pcMeetPeafowlFront, scene: pcMeetPeafowl, ink: '#2f6a5a' },
   { id: 'meet-kinako', meet: 'kinako', front: pcMeetKinakoFront, scene: pcFushimi, ink: '#8a3a2e' },
