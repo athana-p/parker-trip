@@ -172,26 +172,104 @@ const SFX = {
     ws.connect(bp); bp.connect(gust); gust.connect(wg); wg.connect(this.master); ws.start();
     this.wxN = { rain: rg, wind: wg };
   },
-  // ---- ambient loop: a quiet pad drifting through four chords, a breeze, birds by day, crickets by night ----
+  // ---- ambient loop: a breeze, birds by day, crickets by night — and the music (js/music.js): a season theme, flavoured by the weather ----
   startAmbient() {
     const c = this.ctx, bus = c.createGain(); bus.gain.value = 0.22; bus.connect(this.master);
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(bus);
     const breeze = c.createBufferSource(), bf = c.createBiquadFilter(), bg = c.createGain();
     breeze.buffer = this.noiseBuf; breeze.loop = true; bf.type = 'lowpass'; bf.frequency.value = 500; bg.gain.value = 0.05;
     const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.035; lfo.connect(lg); lg.connect(bg.gain); lfo.start();
     breeze.connect(bf); bf.connect(bg); bg.connect(bus); breeze.start();
-    const chords = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
-    this.amb = { bus, lp, chords, i: 0, next: c.currentTime + 0.2, bird: c.currentTime + 4 };
-    setInterval(() => this.tickAmbient(), 500);
+    // music chain: notes → lowpass (darker in rain / fog / at night) → dry + echo → wind swell → fade → master
+    const mus = c.createGain(); mus.gain.value = 0.0001; mus.connect(this.master);
+    const swell = c.createGain(); swell.gain.value = 1; swell.connect(mus);
+    const sl = c.createOscillator(), sg = c.createGain(); sl.frequency.value = 0.11; sg.gain.value = 0; sl.connect(sg); sg.connect(swell.gain); sl.start();   // the wind's swells
+    const inp = c.createGain(), mlp = c.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 3500; mlp.Q.value = 0.5; inp.connect(mlp); mlp.connect(swell);
+    const verb = c.createConvolver(), wet = c.createGain(), n = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+    verb.buffer = ir; wet.gain.value = 0.25; mlp.connect(verb); verb.connect(wet); wet.connect(swell);
+    const padLp = c.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 900; padLp.connect(inp);
+    // cicadas (summer days): a high buzz, pulsing
+    const cs = c.createBufferSource(), cf = c.createBiquadFilter(), cam = c.createGain(), cg = c.createGain(), co = c.createOscillator(), cog = c.createGain();
+    cs.buffer = this.noiseBuf; cs.loop = true; cf.type = 'bandpass'; cf.frequency.value = 4700; cf.Q.value = 5; cam.gain.value = 0.5; cg.gain.value = 0;
+    co.type = 'square'; co.frequency.value = 31; cog.gain.value = 0.5; co.connect(cog); cog.connect(cam.gain); co.start();
+    cs.connect(cf); cf.connect(cam); cam.connect(cg); cg.connect(this.master); cs.start();
+    this.amb = { bus, mus, swell: sg, inp, mlp, wet, padLp, cic: cg, cicNext: 0, key: '', th: null, season: '', hold: 0, stepT: 0, step: 0, ph: null, q: null, plan: 'new', prog: null, bird: c.currentTime + 4 };
+    setInterval(() => this.tickAmbient(), 400);
+  },
+  musicTod() { return this.todForce || (typeof TOD !== 'undefined' && TOD) || 'day'; },
+  // a melodic voice through the music chain (partials from INST), with an optional little slide up into the note (wind)
+  voice(f, t, inst, v, out, { dk = 1, glide = false } = {}) {
+    const c = this.ctx, I = INST[inst];
+    for (const [m, vr, dr, type] of I.parts) {
+      const fr = f * m; if (fr > 9000) continue;
+      const o = c.createOscillator(), g = c.createGain(), d = I.d * dr * dk;
+      o.type = type; o.frequency.setValueAtTime(glide ? fr * 0.94 : fr, t); if (glide) o.frequency.exponentialRampToValueAtTime(fr, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * vr, t + I.a); g.gain.exponentialRampToValueAtTime(0.0001, t + I.a + d);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + I.a + d + 0.05);
+    }
+  },
+  // the weather / season / time of day changed: glide the sound over (a season change fades the old piece out first)
+  musicMood() {
+    const A = this.amb, c = this.ctx, now = c.currentTime, wx = this.wx, tod = this.musicTod(), season = (wx && wx.season) || 'spring';
+    const key = `${season}|${wx ? wx.key : ''}|${tod}`; if (key === A.key) return; A.key = key;
+    A.m = musicMood(wx, tod);
+    if (season !== A.season) {
+      if (A.th) { A.mus.gain.setTargetAtTime(0.0001, now, 0.5); A.hold = now + 2.6; }    // fade the old season's piece out, then begin the new one
+      else A.hold = now + 0.3;
+      A.season = season;
+    }
+    const th = MUSIC_THEMES[season], m = A.m;
+    A.mlp.frequency.setTargetAtTime(th.lp * m.lp, now, 1.5); A.wet.gain.setTargetAtTime(th.wet + m.wet, now, 1.5);
+    A.padLp.frequency.setTargetAtTime(m.night ? 620 : 900 * Math.max(0.7, m.lp), now, 1.5); A.swell.gain.setTargetAtTime(m.swell ? 0.35 : 0, now, 2);
+    if (!A.hold) A.mus.gain.setTargetAtTime(MUSIC_VOL * m.vol, now, 1.5);
+    A.cicLv = m.cicada ? (m.cicada > 1 ? 0.028 : 0.012) : 0; if (!A.cicLv) A.cic.gain.setTargetAtTime(0, now, 1);
+  },
+  // one eighth note of music at time t
+  musicStep(t, sd) {
+    const A = this.amb, th = A.th, m = A.m, s = A.step, bar = s >> 3, b = s & 7, night = m.night;
+    if (s === 0) {      // a new phrase: a question, its answer, sometimes a breath of just the chords
+      if (A.plan === 'new') { A.prog = pick(th.progs); A.q = makePhrase(th, A.prog); A.ph = A.q; A.plan = 'answer'; }
+      else if (A.plan === 'answer') { A.ph = makePhrase(th, A.prog, A.q); A.plan = Math.random() < th.breath ? 'rest' : 'new'; }
+      else { A.ph = null; A.prog = pick(th.progs); A.plan = 'new'; }
+    }
+    const d2 = A.prog[bar], tt = t + (b % 2 ? (th.swing || 0) * sd : 0), keep = p => Math.random() < p;
+    const barDur = sd * 8, po = (th.root >= 63 ? -1 : 0) - (night ? 1 : 0), chordM = (k, oct) => idxMidi(th, d2 + k, oct);
+    // accompaniment
+    if (b === 0) for (const k of [0, 2, 4]) this.tone(midiF(chordM(k, po)), t, { type: th.padWave, a: barDur * 0.35, d: barDur * 1.3, v: th.padV, out: A.padLp });
+    if (th.acc === 'boxBass') { if (b === 0) this.voice(midiF(chordM(0, po - 1)), tt, 'box', 0.045, A.inp); else if (b === 4 && keep(m.acc)) this.voice(midiF(chordM(4, po)), tt, 'box', 0.03, A.inp); }
+    if (th.acc === 'strum' && [0, 3, 4, 6].includes(b) && (b === 0 || keep(m.acc))) {
+      const up = b === 3 || b === 6, ks = up ? [7, 4, 2] : [0, 2, 4, 7];
+      if (b === 0) this.voice(midiF(chordM(0, po - 1)), tt, 'pluck', 0.05, A.inp, { dk: 1.4 });
+      ks.forEach((k, j) => this.voice(midiF(chordM(k, po + 1)), tt + j * 0.018, 'pluck', up ? 0.016 : 0.024, A.inp));
+    }
+    if (th.acc === 'arp' && b % 2 === 0 && (b === 0 || keep(m.acc))) { const k = [0, 4, 7, 9][b / 2]; this.voice(midiF(chordM(k, po)), tt, 'piano', b ? 0.028 : 0.04, A.inp); }
+    if (th.acc === 'still' && b === 0) this.voice(midiF(chordM(0, po - 1)), tt, 'celesta', 0.035, A.inp, { dk: 1.5 });
+    // the melody
+    if (A.ph) for (const n of A.ph.bars[bar]) if (n.at === b && (keep(m.dens) || (s === 0 && m.dens > 0.3))) {
+      const v = th.melV * (b === 0 ? 1.1 : 1) * (0.88 + Math.random() * 0.24) * (night ? 0.85 : 1);
+      this.voice(midiF(idxMidi(th, n.i)), tt, th.mel, v, A.inp, { dk: 0.7 + 0.12 * n.len, glide: m.glide && keep(m.glide) });
+    }
+    // snow: little high bells now and then; winter days: a faint sleigh bell
+    if (m.sparkle && keep(0.06)) this.voice(midiF(idxMidi(th, pick([0, 2, 4, 7]) + d2, th.melOct + 1)), tt, 'bell', 0.018, A.inp);
+    if (th === MUSIC_THEMES.winter && !night && b === 0 && keep(0.06)) for (let j = 0; j < 4; j++) this.tone(2637 + Math.random() * 600, t + j * 0.07, { a: 0.003, d: 0.2, v: 0.008, out: A.inp });
+    A.step = (s + 1) % 32;
   },
   tickAmbient() {
     const c = this.ctx, A = this.amb; if (!c || c.state !== 'running') return;
-    const night = typeof TOD !== 'undefined' && TOD === 'night', k = this.wx && this.wx.kind, wet = k === 'rain' || k === 'snow';
+    const night = typeof TOD !== 'undefined' && TOD === 'night', k = this.wx && this.wx.kind, wet = k === 'rain' || k === 'snow', now = c.currentTime;
     if (k === 'rain') for (let i = 0; i < (this.wx.heavy ? 7 : 4); i++) { const f = 1800 + Math.random() * 2600; this.tone(f, c.currentTime + Math.random() * 0.5, { a: 0.002, d: 0.035, v: 0.008 + Math.random() * 0.008, to: f * 0.7 }); }   // pitter-patter
-    if (c.currentTime > A.next - 0.3) {
-      const ch = A.chords[A.i++ % A.chords.length], t = A.next;
-      for (const f of ch) this.tone(night ? f / 2 : f, t, { type: 'sine', a: 2.5, d: 6, v: 0.05, out: A.lp });
-      A.next = t + 7;
+    this.musicMood();
+    if (A.hold && now >= A.hold) {      // (re)start the piece for this season
+      A.hold = 0; A.th = MUSIC_THEMES[A.season]; A.step = 0; A.plan = 'new'; A.stepT = now + 0.15;
+      A.mus.gain.cancelScheduledValues(now); A.mus.gain.setValueAtTime(Math.max(0.0001, A.mus.gain.value), now); A.mus.gain.setTargetAtTime(MUSIC_VOL * A.m.vol, now, 1.2);
+    }
+    if (A.th && !A.hold) {
+      if (this.muted || A.stepT < now - 0.25) { A.stepT = now + 0.1; A.step = A.step & ~7; }      // muted, or the tab slept: don't pile up notes
+      else { const sd = 60 / (A.th.bpm * A.m.tempo) / 2; while (A.stepT < now + 1.3) { this.musicStep(A.stepT, sd); A.stepT += sd; } }
+    }
+    if (A.cicLv && now > A.cicNext && !this.muted) {     // cicadas swell up and die away
+      A.cic.gain.setTargetAtTime(A.cicLv * (0.6 + Math.random() * 0.4), now, 0.9); A.cic.gain.setTargetAtTime(0, now + 3 + Math.random() * 3, 1.3);
+      A.cicNext = now + 9 + Math.random() * 10;
     }
     if (c.currentTime > A.bird && (wet || k === 'fog')) A.bird = c.currentTime + 6;    // the birds and crickets keep quiet in rain, snow and fog
     if (c.currentTime > A.bird) {

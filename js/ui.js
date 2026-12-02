@@ -543,6 +543,9 @@ function buildDebug(force) {
   };
   pick('dbg.season', 'season', SEASONS.map(k => [k, T('season.' + k)]));
   pick('dbg.weather', 'kind', [...WEATHER_KINDS.map(k => [k, T('wx.' + k)]), ['heavy', T('wx.heavy')]]);
+  { const sel = document.createElement('select'); sel.className = 'dbg-b';      // music: audition a time of day (music only)
+    for (const [v, t] of [['', T('dbg.auto')], ['morning', T('dbg.tod.morning')], ['day', T('dbg.tod.day')], ['dusk', T('dbg.tod.dusk')], ['night', T('dbg.tod.night')]]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
+    sel.value = SFX.todForce || ''; sel.onchange = () => { SFX.unlock(); SFX.todForce = sel.value; debugRefresh(); }; wxr.append(el('b', '', T('dbg.music')), sel); }
   const pr = el('div', 'dbg-row'); pr.append(el('b', '', T('dbg.pals')));
   for (const k of PALS.order) {
     const sel = document.createElement('select'); sel.className = 'dbg-b'; sel.setAttribute('aria-label', T('vis.' + k));
@@ -563,7 +566,8 @@ function buildDebug(force) {
     const st = S.trip ? `${S.trip.dest} · home in ${m(S.trip.returnAt)} · cards ${S.trip.cards.length}` : S.leaveAt ? `leaves in ${m(S.leaveAt)}` : 'home';
     const fe = activeFestivals(now).map(f => f.id).join('+');
     const w = WX ? ` · ${T('season.' + WX.season)} ${T(WX.heavy ? 'wx.heavy' : 'wx.' + WX.kind)}${WX.hot ? ' 🔥' : ''}` : '';
-    d.querySelector('.dbg-status').textContent = `${new Date(now).toLocaleString()} · ${st} · mail ${S.mail.length}${fe ? ' · 🎉 ' + fe : ''}${S.festPending ? ' (pending)' : ''}${w}`;
+    const mu = SFX.amb && SFX.amb.m ? ` · ♪ ${T('season.' + SFX.amb.season)}${SFX.amb.m.night ? ' 🌙' : ''} ×${SFX.amb.m.tempo.toFixed(2)}` : '';
+    d.querySelector('.dbg-status').textContent = `${new Date(now).toLocaleString()} · ${st} · mail ${S.mail.length}${fe ? ' · 🎉 ' + fe : ''}${S.festPending ? ' (pending)' : ''}${w}${mu}`;
   };
   debugRefresh();
 }

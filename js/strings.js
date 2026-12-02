@@ -140,7 +140,7 @@ const STRINGS = {
     'pc.meet-fennec.msg': '沙漠的晚上，一只大耳朵的小狐狸来找我，叫沙沙。我们一起数星星，她的耳朵比我的还大。',
     'ui.album.friends': '朋友', 'ui.fr.note': '帕克在旅途中认识的朋友。', 'ui.fr.where': '在{place}认识', 'ui.fr.times': '见过 {n} 次', 'ui.fr.unknown': '还没遇到', 'ui.fr.card': '点开看「我们认识了」明信片',
     'dbg.meet': '遇见朋友',
-    'dbg.season': '季节', 'dbg.weather': '天气', 'dbg.auto': '自动',
+    'dbg.season': '季节', 'dbg.weather': '天气', 'dbg.auto': '自动', 'dbg.music': '音乐时段', 'dbg.tod.morning': '早上', 'dbg.tod.day': '白天', 'dbg.tod.dusk': '傍晚', 'dbg.tod.night': '夜晚',
     // what he says when he gets home (one line per trip, picked at random; a friend line if they met)
     'say.chiangmai.1': '古城的寺庙会发光！', 'say.chiangmai.2': '夜市好香，我闻了一整晚。', 'say.chiangmai.3': '有个和尚摸了摸我的头。',
     'say.pai.1': '山里的雾像棉花糖。', 'say.pai.2': '我在小木屋前看了日落。', 'say.pai.3': '拜县慢慢的，我好喜欢。',
@@ -427,7 +427,7 @@ const STRINGS = {
     'pc.meet-fennec.msg': 'On a desert night a little fox with huge ears came to see me. Her name is Sasa. We counted stars together, and her ears are bigger than mine.',
     'ui.album.friends': 'Friends', 'ui.fr.note': 'Friends Parker has made on his trips.', 'ui.fr.where': 'Met in {place}', 'ui.fr.times': 'Seen {n} times', 'ui.fr.unknown': 'Not met yet', 'ui.fr.card': 'Tap to see the "we met" card',
     'dbg.meet': 'Meet a friend',
-    'dbg.season': 'Season', 'dbg.weather': 'Weather', 'dbg.auto': 'Auto',
+    'dbg.season': 'Season', 'dbg.weather': 'Weather', 'dbg.auto': 'Auto', 'dbg.music': 'Music time', 'dbg.tod.morning': 'Morning', 'dbg.tod.day': 'Day', 'dbg.tod.dusk': 'Dusk', 'dbg.tod.night': 'Night',
     'say.chiangmai.1': 'The temples in the old town glow!', 'say.chiangmai.2': 'The night market smelled so good. I sniffed all night.', 'say.chiangmai.3': 'A monk patted my head.',
     'say.pai.1': 'The mountain fog looks like cotton candy.', 'say.pai.2': 'I watched the sunset from a little hut.', 'say.pai.3': 'Everything in Pai is slow. I love it.',
     'say.krabi.1': 'The sea is green! I stepped on lots of waves.', 'say.krabi.2': 'The longtail boat went put-put-put. Loud and fun!', 'say.krabi.3': 'There\'s sand between my toes. Hehe.',
