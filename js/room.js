@@ -335,7 +335,7 @@ function roomPickNext() {
   const fresh = freshNext(); if (fresh) return checkThing(fresh);               // something new to have a look at
   const g = roomGeom(), things = [[R.door.x, 'door'], ...R.windows.map(w => [w.x, 'window']), ...decorItems().map(r => [decorAnchor(r, g) || [0], r]).filter(([a, r]) => a[0] && (decorDef(r.id).kind !== 'wall' || r.yc > 150)).map(([a]) => [a[0], 'thing'])];
   const cn = catNapSpot(), cb = !cn && hasHome('cat') && decorItems().find(r => r.id === 'catbed'), wp = HABITS.room.pick, rug = rugSpot(), win = windowSpot();
-  const k = pickWeighted({ walk: wp.walk, sniff: wp.sniff, sit: wp.sit, bed: napSpots().length ? wp.bed : wp.bed / 4, window: wp.window * (win ? 1 : 0.4), rug: rug ? wp.rug : 0, sigh: wp.sigh, catnap: cn ? wp.catnap : 0, catsniff: cb ? wp.catsniff : 0, yawn: wp.yawn, stretch: wp.stretch, spin: canSpin() ? wp.spin : 0 });
+  const k = pickWeighted({ walk: wp.walk, sniff: wp.sniff, sit: wp.sit, bed: napSpots().length ? wp.bed : wp.bed / 4, window: wp.window * (win ? 1 : 0.4), rug: rug ? wp.rug : 0, sigh: wp.sigh, catnap: cn ? wp.catnap : 0, catsniff: cb ? wp.catsniff : 0, yawn: wp.yawn, stretch: wp.stretch, strut: canStrut() ? wp.strut : 0 });
   if (k === 'catnap') { const b = decorItems().find(r => r.id === 'catbed'); return roomGo(clamp(cn[0], 44, R.w - 44), b ? b.row : 1, () => faceThen(cn[1], () => { setMode('nap', rand([20, 40])); const [hx, hy] = roomParkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 30, vy: -20, sway: 1, life: 1.6, scale: 0.8 }); })); }   // a nap next to the cat in her bed
   if (k === 'catsniff') return checkThing(cb);                                  // she's out: her bed still smells of her
   const lo = 44, hi = R.w - 44;
@@ -347,7 +347,7 @@ function roomPickNext() {
   if (k === 'sigh') return setMode('sigh', HABITS.sighTime, { lie: false });
   if (k === 'yawn') return setMode('yawn', HABITS.yawnTime);
   if (k === 'stretch') return setMode('stretch', HABITS.stretchTime);
-  if (k === 'spin') { P.spinAt = TT + rand(HABITS.spinEvery); SFX.paper(1); return setMode('spin', HABITS.spinTime); }
+  if (k === 'strut') return strut();
   P.dOff ? goTo(roomFreeX(P.x), ROOM_D, () => setMode('sit', rand([3, 6]))) : setMode('sit', rand([3, 6]));     // (not sitting in the middle of something)
 }
 

@@ -308,7 +308,17 @@ function sealTick() {
 }
 // when he's free: still frozen? stay put. A twirl now and then to show his clothes off (not when frozen, not too often)
 function sealPick() { if (sealed() && parkerFreeToSeal()) { setMode('sealed', HABITS.seal.hold); return true; } return false; }
-const canSpin = () => !!(S.wardrobe && S.wardrobe.on) && !sealed() && TT > (P.spinAt || 0);
+const canStrut = () => !!(S.wardrobe && S.wardrobe.on) && !sealed() && TT > (P.spinAt || 0);
+// showing off his clothes: a few proud steps one way, a pose, back again, then a wag and a heart
+function strut() {
+  P.spinAt = TT + rand(HABITS.spinEvery); SFX.paper(1);
+  const { dist, speed, pose } = HABITS.strut, x0 = P.x, d0 = P.d;
+  let dir, x1;
+  if (P.inRoom) { const R = roomR(); dir = P.x < R.w / 2 ? 1 : -1; x1 = roomFreeX(clamp(x0 + dir * dist, 44, R.w - 44), 1 + (d0 - ROOM_D) / 30); }
+  else { dir = P.x < 200 ? 1 : -1; x1 = clamp(x0 + dir * dist, 40, 360); }
+  const done = () => { setMode('wag', HABITS.reactionTime.wag); SFX.pop(); const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 34, vy: -24, sway: 1, life: 1.4, scale: 0.8 }); };
+  goTo(x1, d0, () => setMode('pose', pose, { next: () => goTo(x0, d0, () => faceThen(dir, done), { speed }) }), { speed });
+}
 function openWardrobe() { openPanel('wardrobe'); }
 // a card that shows him in an outfit has just come home: that outfit can be bought now
 function outfitUnlockToast(was) {

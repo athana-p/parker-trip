@@ -76,10 +76,11 @@ const HABITS = {
   // in his room (house plan stage 6): what he picks when he's free indoors, and how long things last
   //   window: up on his hind legs, paws on the sill, watching the weather · rug: a roll on the rug · bed: a lie-down / nap on his bed or a cushion
   //   catnap: a nap beside the cat in her bed (when she's in) · catsniff: a sniff at her empty bed (when she's out)
-  room: { pick: { walk: 3, sniff: 2.4, sit: 1.6, bed: 1.6, window: 1.5, rug: 1.3, sigh: 0.5, catnap: 1.4, catsniff: 0.5, yawn: 0.5, stretch: 0.3, spin: 0.4 }, sill: [5, 9], roll: 3.6, peekLook: 0.6 },
+  room: { pick: { walk: 3, sniff: 2.4, sit: 1.6, bed: 1.6, window: 1.5, rug: 1.3, sigh: 0.5, catnap: 1.4, catsniff: 0.5, yawn: 0.5, stretch: 0.3, strut: 0.4 }, sill: [5, 9], roll: 3.6, peekLook: 0.6 },
   // dress-up step 2: new clothes take some getting used to (he freezes until you play with him, or for about 10 minutes);
-  // a yawn now and then (more in the evening); a stretch when he gets up from a nap; a twirl to show off his clothes (not often)
-  seal: { minutes: 10, hold: 6 }, yawnTime: 1.9, stretchTime: 2.6, stretchAfterNap: 0.55, spinTime: 1.1, spinEvery: [240, 420],
+  // a yawn now and then (more in the evening, three times as often in the hour before bed, and often right after a nap); a stretch
+  // when he gets up from a nap; a little catwalk to show off his clothes — out a few steps, a pose, back again (not often)
+  seal: { minutes: 10, hold: 6 }, yawnTime: 1.9, stretchTime: 2.6, afterNap: { yawn: 0.4, stretch: 0.4 }, yawnBeforeBed: 3, spinEvery: [240, 420], strut: { dist: 110, speed: 46, pose: 1.4 },
   printEvery: 13,                      // a paw print every this many scene units walked in snow
 };
 

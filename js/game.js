@@ -101,7 +101,10 @@ function depthScale(d) { return lerp(1, 0.86, clamp((d - 90) / 150)); }
 // ---------- Parker ----------
 const P = { x: 230, d: 150, face: -1, mode: 'sit', t0: 0, until: 6, data: {}, lastReact: null, blinkAt: 2, present: true, pack: false, hold: null, want: null };
 const rand = ([a, b]) => a + Math.random() * (b - a);
-function setMode(mode, dur, data = {}) { P.mode = mode; P.t0 = TT; P.until = dur == null ? Infinity : TT + dur; P.data = data; }
+function setMode(mode, dur, data = {}) {
+  if (/^(sleep|nap|inhouse)$/.test(P.mode) && !/^(sleep|nap|inhouse|stir)$/.test(mode)) for (let i = FX.length - 1; i >= 0; i--) if (FX[i].key === 'fx.z') FX.splice(i, 1);   // awake: the Zs still floating up go too
+  P.mode = mode; P.t0 = TT; P.until = dur == null ? Infinity : TT + dur; P.data = data;
+}
 // (a missing or broken weight is skipped, so one bad entry can never leave him stuck doing the first thing on the list)
 function pickWeighted(w) { const ks = Object.keys(w).filter(k => Number.isFinite(w[k]) && w[k] > 0); let s = ks.reduce((a, k) => a + w[k], 0) * Math.random(); for (const k of ks) { s -= w[k]; if (s <= 0) return k; } return ks[0] || Object.keys(w)[0]; }
 function randomSpot() {
@@ -126,11 +129,12 @@ function pickNext() {
   }
   if (!asleep && !company) { const sk = snackToSneak(); if (sk) return sneakSnack(sk); }   // a snack put out while he was away: he gets there first
   if (!(P.want && S.toys.includes(P.want)) && !asleep && sealPick()) return;          // frozen in new clothes (a toy you pick still gets him going)
-  if (!asleep && canSpin()) w.spin = 0.35;
+  if (!asleep && canStrut()) w.strut = 0.35;
+  if (!asleep && w.yawn && new Date(Clock.now()).getHours() === HABITS.bedtime[0] - 1) w.yawn *= HABITS.yawnBeforeBed;   // the hour before bed: yawning more and more
   const k = P.want && S.toys.includes(P.want) && !asleep ? P.want : pickWeighted(w); P.want = null;
   if (k === 'yawn') return setMode('yawn', HABITS.yawnTime);
   if (k === 'stretch') return setMode('stretch', HABITS.stretchTime);
-  if (k === 'spin') { P.spinAt = TT + rand(HABITS.spinEvery); SFX.paper(1); return setMode('spin', HABITS.spinTime); }
+  if (k === 'strut') return strut();
   if (k === 'ball') return playBall(0);
   if (k === 'yarn') return yarnGo(0);
   if (k === 'temari') return temariGo();
@@ -298,8 +302,8 @@ function updateParker(dt) {
   else if (P.mode === 'sill') sillEnd();
   else if (P.mode === 'sealed') sealed() ? setMode('sealed', HABITS.seal.hold) : pickNext();
   else if (P.mode === 'yawn' || P.mode === 'stretch') setMode('sit', rand([3, 5]));
-  else if (P.mode === 'spin') { setMode('hop', HABITS.reactionTime.hop); SFX.pop(); const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 34, vy: -24, sway: 1, life: 1.3, scale: 0.75 }); }
-  else if (/^(sleep|nap)$/.test(P.mode) && !P.onBed && !sleepTime() && Math.random() < HABITS.stretchAfterNap) setMode('stretch', HABITS.stretchTime);   // up from a nap: a good stretch
+  else if (P.mode === 'pose' && P.data.next) P.data.next();
+  else if (/^(sleep|nap)$/.test(P.mode) && !P.onBed && !sleepTime() && Math.random() < HABITS.afterNap.stretch + HABITS.afterNap.yawn) Math.random() < HABITS.afterNap.yawn / (HABITS.afterNap.stretch + HABITS.afterNap.yawn) ? setMode('yawn', HABITS.yawnTime) : setMode('stretch', HABITS.stretchTime);   // up from a nap: a big yawn or a good stretch
   else if (/^cat(boop|bow|side|sun)$/.test(P.mode)) catPlayEnd();
   else if (P.mode === 'snack') snackDone();
   else if (P.mode === 'headbird') { setMode('wag', HABITS.reactionTime.wag); SFX.pop(); }
@@ -491,7 +495,7 @@ function parkerDrawing() {
     case 'sealed': { key = `parker.stiff|${Math.floor(TT * 6) % 2}`; const pk = TT - (P.data.poke || -9); if (pk < 0.5) lift = 5 * Math.abs(Math.sin(pk * 18)) * (1 - pk / 0.5); break; }   // frozen stiff in new clothes; a tap only wobbles him
     case 'yawn': { const u = TT - P.t0; key = u < 0.35 ? 'parker.sit|sleepy|0|-0.12|-2' : u < 1.45 ? 'parker.sit|yawn|0|-0.26|-6' : 'parker.sit|content|0|0.04|0'; break; }
     case 'stretch': { const u = TT - P.t0; key = u < 1.3 ? 'parker.bow|sleepy|0' : `parker.stretch|${u > 2.2 ? 1 : 0}`; break; }   // front stretch, then a hind leg out behind
-    case 'spin': { const a = (TT - P.t0) / HABITS.spinTime * TAU, cs = Math.cos(a); key = `parker.trot|${f % 6}`; sx = P.face * (Math.abs(cs) < 0.14 ? 0.14 * (Math.sign(cs) || 1) : cs); lift = 5 * Math.abs(Math.sin(a / 2)); break; }   // a twirl: the paper cut-out turns round
+    case 'pose': key = `parker.sit|happy|${f % 6 < 3 ? 0.22 : -0.14}|-0.12`; break;   // striking a pose at the end of his little catwalk
     case 'roll': { const ph = Math.floor((TT - P.t0) / 0.3) % 4; key = ph % 2 ? `parker.belly|${Math.floor(f / 2) % 2}` : 'parker.lie|happy|0'; sx = ph === 2 ? -P.face : P.face; lift = ph % 2 ? 3 : 0; break; }   // rolling on the rug: side, back, other side, back
     case 'sill': {                     // up at the window, from behind: how he watches depends on the weather (stage 6)
       const k = P.data.kind, u = TT - P.t0; let wag = 0, look = 0;
