@@ -125,7 +125,12 @@ function pickNext() {
     for (const k in rule.add) if (k !== 'sunbathe' || tod === 'morning' || tod === 'day') w[k] = rule.add[k];
   }
   if (!asleep && !company) { const sk = snackToSneak(); if (sk) return sneakSnack(sk); }   // a snack put out while he was away: he gets there first
+  if (!(P.want && S.toys.includes(P.want)) && !asleep && sealPick()) return;          // frozen in new clothes (a toy you pick still gets him going)
+  if (!asleep && canSpin()) w.spin = 0.35;
   const k = P.want && S.toys.includes(P.want) && !asleep ? P.want : pickWeighted(w); P.want = null;
+  if (k === 'yawn') return setMode('yawn', HABITS.yawnTime);
+  if (k === 'stretch') return setMode('stretch', HABITS.stretchTime);
+  if (k === 'spin') { P.spinAt = TT + rand(HABITS.spinEvery); SFX.paper(1); return setMode('spin', HABITS.spinTime); }
   if (k === 'ball') return playBall(0);
   if (k === 'yarn') return yarnGo(0);
   if (k === 'temari') return temariGo();
@@ -291,6 +296,10 @@ function updateParker(dt) {
   else if (P.mode === 'belly') setMode('sigh', HABITS.sighTime, { lie: true });
   else if (P.mode === 'roll') { setMode('sigh', HABITS.sighTime, { lie: true }); const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 26, vy: -22, sway: 1, life: 1.4, scale: 0.75 }); }   // a good roll: a happy sigh
   else if (P.mode === 'sill') sillEnd();
+  else if (P.mode === 'sealed') sealed() ? setMode('sealed', HABITS.seal.hold) : pickNext();
+  else if (P.mode === 'yawn' || P.mode === 'stretch') setMode('sit', rand([3, 5]));
+  else if (P.mode === 'spin') { setMode('hop', HABITS.reactionTime.hop); SFX.pop(); const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 34, vy: -24, sway: 1, life: 1.3, scale: 0.75 }); }
+  else if (/^(sleep|nap)$/.test(P.mode) && !P.onBed && !sleepTime() && Math.random() < HABITS.stretchAfterNap) setMode('stretch', HABITS.stretchTime);   // up from a nap: a good stretch
   else if (/^cat(boop|bow|side|sun)$/.test(P.mode)) catPlayEnd();
   else if (P.mode === 'snack') snackDone();
   else if (P.mode === 'headbird') { setMode('wag', HABITS.reactionTime.wag); SFX.pop(); }
@@ -426,6 +435,7 @@ function bagRustle() {          // the sound of a plastic bag: he comes running
 function tapParker() {
   if (/packup|departLook|arrive|fetch|pickup|present|bubble|tug|ropewin|twigput/.test(P.mode) || P.hold === 'twig' || P.pack) return;
   if (P.mode === 'gift') return receiveGift();
+  if (P.mode === 'sealed') { P.data.poke = TT; SFX.paper(1); if (TT > (P.sealToastAt || 0)) { P.sealToastAt = TT + 8; toastText(T('seal.hint'), 4200); } return; }   // frozen: he only wobbles
   if (P.mode === 'inhouse') {             // one tap: he opens an eye at you. A few quick taps: he comes out to keep you company
     P.wakeTaps = TT - (P.lastTap || -9) < 1.5 ? (P.wakeTaps || 0) + 1 : 1; P.lastTap = TT;
     if (P.wakeTaps >= HABITS.wakeTaps) { P.wakeTaps = 0; return wakeThen(() => { setMode('wag', HABITS.reactionTime.wag); SFX.pop(); }); }
@@ -478,6 +488,10 @@ function parkerDrawing() {
     case 'shakeoff': key = `parker.shake|${f % 4 < 2 ? 0 : 1}`; sx = 1; break;
     case 'sunnap': { const b = [0, 1.2, 2.4, 1.2][Math.floor(TT / 0.9) % 4]; key = `parker.lie|sleepy|${b}`; break; }
     case 'sunbelly': key = `parker.belly|${Math.floor(f / 6) % 2}`; break;
+    case 'sealed': { key = `parker.stiff|${Math.floor(TT * 6) % 2}`; const pk = TT - (P.data.poke || -9); if (pk < 0.5) lift = 5 * Math.abs(Math.sin(pk * 18)) * (1 - pk / 0.5); break; }   // frozen stiff in new clothes; a tap only wobbles him
+    case 'yawn': { const u = TT - P.t0; key = u < 0.35 ? 'parker.sit|sleepy|0|-0.12|-2' : u < 1.45 ? 'parker.sit|yawn|0|-0.26|-6' : 'parker.sit|content|0|0.04|0'; break; }
+    case 'stretch': { const u = TT - P.t0; key = u < 1.3 ? 'parker.bow|sleepy|0' : `parker.stretch|${u > 2.2 ? 1 : 0}`; break; }   // front stretch, then a hind leg out behind
+    case 'spin': { const a = (TT - P.t0) / HABITS.spinTime * TAU, cs = Math.cos(a); key = `parker.trot|${f % 6}`; sx = P.face * (Math.abs(cs) < 0.14 ? 0.14 * (Math.sign(cs) || 1) : cs); lift = 5 * Math.abs(Math.sin(a / 2)); break; }   // a twirl: the paper cut-out turns round
     case 'roll': { const ph = Math.floor((TT - P.t0) / 0.3) % 4; key = ph % 2 ? `parker.belly|${Math.floor(f / 2) % 2}` : 'parker.lie|happy|0'; sx = ph === 2 ? -P.face : P.face; lift = ph % 2 ? 3 : 0; break; }   // rolling on the rug: side, back, other side, back
     case 'sill': {                     // up at the window, from behind: how he watches depends on the weather (stage 6)
       const k = P.data.kind, u = TT - P.t0; let wag = 0, look = 0;
@@ -777,7 +791,7 @@ function boot() {
     Clock.tick(dt);
     if (TT > todAt) { todAt = TT + 1; worldTick(); wxCheck(); }
     if (TT > saveAt) { saveAt = TT + 15; writeSave(S); }
-    roomTick(); checkRub(); updateParker(dt); if (PV.mode) drawPaperView(); updateBall(dt); updateVisitor(dt); updateBubbles(dt); updateYarn(dt); updateKite(dt); updateSprinkler(dt); updateChase(dt); updateWeather(dt, WX, V.H, TT); parkerExtras(); catPlayTick(); sayTick(); noteTick(); homeTick(); sleepZ(); updateFX(dt); drawScene();
+    roomTick(); checkRub(); updateParker(dt); if (PV.mode) drawPaperView(); updateBall(dt); updateVisitor(dt); updateBubbles(dt); updateYarn(dt); updateKite(dt); updateSprinkler(dt); updateChase(dt); updateWeather(dt, WX, V.H, TT); parkerExtras(); catPlayTick(); sayTick(); noteTick(); homeTick(); sealTick(); sleepZ(); updateFX(dt); drawScene();
     if (!window.READY) window.READY = true;
     requestAnimationFrame(loop);
   };

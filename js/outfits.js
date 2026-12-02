@@ -12,7 +12,18 @@ const OUTFIT_GEO = {
   sit: { region: () => poly([[-50, -162], [112, -162], [112, -18], [26, -10], [-24, -50], [-56, -104]]), sleeve: () => [[36, -94], [39, -60], 27, 25], neck: [34, -108], back: [-14, -96], hem: -46, band: -112, collar: [[58, -138], [70, -52]] },
   stand: { region: () => poly([[-40, -140], [112, -140], [112, -8], [-18, -8], [-34, -52]]), sleeve: a => [[46, -62], [46 + Math.sin(a) * 16, -40], 26, 24], neck: [68, -100], back: [-2, -84], hem: -34, band: -98, collar: [[64, -110], [72, -50]] },
   lie: { region: () => poly([[-24, -96], [132, -96], [132, 6], [-24, 6]]), sleeve: () => [[34, -32], [60, -21], 24, 21], neck: [70, -50], back: [-2, -58], hem: -12, band: -66, collar: [[66, -76], [62, -12]] },
+  // dress-up step 2: the other poses at home
+  belly: { region: () => poly([[-22, -72], [86, -72], [86, 6], [-22, 6]]), sleeve: a => [[34, -46], [34 + Math.sin(a) * 18, -46 - Math.cos(a) * 18], 24, 22], neck: [78, -36], back: null, hem: 30, band: -30, collar: [[70, -64], [72, -4]] },
+  flat: { region: () => poly([[-22, -64], [132, -64], [132, 6], [-22, 6]]), sleeve: () => [[36, -20], [60, -11], 21, 19], neck: [74, -32], back: [-2, -40], hem: -6, band: -40, collar: [[64, -50], [60, -4]] },
+  bow: { region: () => poly([[-16, -124], [104, -124], [104, 6], [-16, 6]]), sleeve: () => [[42, -30], [64, -19], 22, 20], neck: [70, -64], back: [-2, -82], hem: -16, band: -62, collar: [[62, -86], [58, -18]] },
+  shake: { region: () => poly([[-70, -120], [70, -120], [70, -26], [-70, -26]]), sleeve: () => [[[-16, -54], [-17, -34], 21, 19], [[16, -54], [17, -34], 21, 19]], neck: [0, -98], back: null, hem: -40, band: -78, collar: [[0, -100], [0, -30]] },
+  back: { region: () => poly([[-62, -132], [62, -132], [62, -22], [-62, -22]]), sleeve: null, neck: null, back: [0, -84], hem: -34, band: -96, collar: null },
 };
+// paws on the window sill (seen from behind): it depends on how high the sill is
+function sillGeo(reach) {
+  const hip = -56, sh = -reach + 70;
+  return { region: () => poly([[-60, sh - 30], [60, sh - 30], [60, hip + 10], [-60, hip + 10]]), sleeve: () => [-1, 1].map(d => [[d * 34, sh + 6], [d * 39, sh - 22], 23, 21]), neck: null, back: [0, sh + 34], hem: hip, band: sh + 20, collar: null };
+}
 
 // ---- the designs (torso painters get (c, geometry, region, part): part is 'body' or 'chest') ----
 // 1. Kyoto festival: an indigo happi coat, white collar band, white waves at the hem, a crest on the back; a fox mask worn on the side of the head
@@ -21,8 +32,8 @@ function happiTorso(c, g, region) {
   const r = rng(11); for (let k = 0; k < 40; k++) piece(c, circ(-120 + r() * 260, -170 + r() * 180, 1.4), '#4a68aa', { mul: 0.2 });   // a little indigo speckle
   for (let x = -140; x < 160; x += 14) for (const dy of [0, 6]) { c.save(); c.strokeStyle = '#f6f0e4'; c.lineWidth = 1.6; c.beginPath(); c.arc(x + (dy ? 7 : 0), g.hem + 10 + dy, 7, Math.PI, 0); c.stroke(); c.restore(); }   // waves at the hem
   piece(c, rectP(-200, g.hem + 22, 400, 60), '#f6f0e4', { mul: 0.3 });
-  fp(c, slab(...g.collar, 14), '#f6f0e4', { sh: 0.1 }); piece(c, slab(...g.collar, 4), '#d9383a', { mul: 0.3 });   // the collar band down the front
-  const [bx, by] = g.back; fp(c, circ(bx, by, 12), '#f6f0e4', { sh: 0.08 }); piece(c, circ(bx, by, 8), '#d9383a', { mul: 0.3 }); piece(c, circ(bx, by, 3.4), '#f6f0e4', { mul: 0.1 });   // the crest
+  if (g.collar) { fp(c, slab(...g.collar, 14), '#f6f0e4', { sh: 0.1 }); piece(c, slab(...g.collar, 4), '#d9383a', { mul: 0.3 }); }   // the collar band down the front
+  if (g.back) { const [bx, by] = g.back; fp(c, circ(bx, by, 12), '#f6f0e4', { sh: 0.08 }); piece(c, circ(bx, by, 8), '#d9383a', { mul: 0.3 }); piece(c, circ(bx, by, 3.4), '#f6f0e4', { mul: 0.1 }); }   // the crest
   edge(c, region, 7, '#1f3468');
 }
 function foxMask(c, view) {                       // a white kitsune mask, tipped on the side of his head
@@ -102,20 +113,20 @@ function nemes(c, view) {
     const cloth = new Path2D(); cloth.moveTo(-60, -10); cloth.quadraticCurveTo(-46, -66, 4, -64); cloth.quadraticCurveTo(54, -66, 66, -12); cloth.lineTo(74, 44); cloth.lineTo(54, 50); cloth.lineTo(52, -6); cloth.quadraticCurveTo(6, -30, -44, -4); cloth.lineTo(-46, 50); cloth.lineTo(-66, 44); cloth.closePath();
     fp(c, cloth, '#f5c04a', { sh: 0.2 }); stripes(cloth);
     fp(c, slab([-44, -6], [52, -8], 7), '#f5c04a', { sh: 0.1 });                                  // the gold band across the brow
-    fp(c, union(ell(6, -30, 5, 9), ell(6, -40, 4, 4)), '#f5c04a', { sh: 0.12 }); piece(c, circ(6, -40, 1.4), '#d9383a', { mul: 0.2 });   // the little cobra
+    if (view !== 'back') { fp(c, union(ell(6, -30, 5, 9), ell(6, -40, 4, 4)), '#f5c04a', { sh: 0.12 }); piece(c, circ(6, -40, 1.4), '#d9383a', { mul: 0.2 }); }   // the little cobra (on the front)
   }
 }
 // 6. ★ Antarctica: a penguin cape — black on his back, white on his chest; a black hood with eyes and an orange beak
 function penguinTorso(c, g, region, part) {
   piece(c, rectP(-200, -300, 400, 400), part === 'chest' ? '#fbfaf6' : '#2a2a36', { mul: 0.4, scr: 0.15 });
-  if (part !== 'chest') { piece(c, ell(g.collar[1][0] + 10, g.collar[1][1] - 20, 22, 46), '#fbfaf6', { mul: 0.3 }); edge(c, region, 4, '#1a1a22'); }
+  if (part !== 'chest') { if (g.collar) piece(c, ell(g.collar[1][0] + 10, g.collar[1][1] - 20, 22, 46), '#fbfaf6', { mul: 0.3 }); edge(c, region, 4, '#1a1a22'); }
 }
 function penguinHood(c, view) {
   c.save(); if (view === 'side') { c.translate(-8, -6); c.scale(0.9, 0.9); }
   const hood = new Path2D(); hood.moveTo(-64, 6); hood.quadraticCurveTo(-64, -70, 2, -70); hood.quadraticCurveTo(66, -70, 66, 6); hood.quadraticCurveTo(50, -36, 2, -36); hood.quadraticCurveTo(-48, -36, -64, 6); hood.closePath();
   fp(c, hood, '#2a2a36', { sh: 0.2 });
-  for (const d of [-1, 1]) { fp(c, circ(2 + d * 15, -54, 6), '#fbfaf6', { sh: 0.05 }); piece(c, circ(2 + d * 15 + 1, -53, 3), '#1a1a22', { mul: 0.2 }); }
-  fp(c, poly([[-6, -46], [10, -46], [2, -34]]), '#f08a3c', { sh: 0.1 });
+  if (view !== 'back') { for (const d of [-1, 1]) { fp(c, circ(2 + d * 15, -54, 6), '#fbfaf6', { sh: 0.05 }); piece(c, circ(2 + d * 15 + 1, -53, 3), '#1a1a22', { mul: 0.2 }); }
+  fp(c, poly([[-6, -46], [10, -46], [2, -34]]), '#f08a3c', { sh: 0.1 }); }
   c.restore();
 }
 // 7. Taiwan: a red "big-flower" cotton waistcoat with peonies; a woven bamboo hat
@@ -139,7 +150,7 @@ function hantenTorso(c, g, region) {
   for (let x = -200; x < 200; x += 9) piece(c, rectP(x, -300, 1.4, 400), '#c8d0e0', { mul: 0.2 });
   const r = rng(81); for (let k = 0; k < 30; k++) piece(c, rectP(-130 + r() * 270, -180 + r() * 190, 5, 1.6), '#e8eef6', { mul: 0.1 });   // kasuri flecks
   c.save(); c.strokeStyle = 'rgba(20,28,50,0.35)'; c.lineWidth = 1.2; for (let k = -20; k < 20; k++) { c.beginPath(); c.moveTo(k * 22 - 200, -300); c.lineTo(k * 22 + 200, 100); c.stroke(); } c.restore();   // quilting
-  fp(c, slab(...g.collar, 20), '#1e1e26', { sh: 0.12 });
+  if (g.collar) fp(c, slab(...g.collar, 20), '#1e1e26', { sh: 0.12 });
   edge(c, region, 5, '#1e1e26');
 }
 function beanie(c, view) {
@@ -158,6 +169,7 @@ function songkranTorso(c, g, region) {
 }
 function sunglasses(c, view) {
   const lens = (x, y, r) => { fp(c, ell(x, y, r * 1.1, r * 0.92), '#1e1e26', { sh: 0.15 }); piece(c, ell(x - r * 0.35, y - r * 0.35, r * 0.35, r * 0.2, -0.5), 'rgba(255,255,255,0.55)', { mul: 0 }); };
+  if (view === 'back') { fp(c, slab([-62, 4], [62, 4], 3), '#1e1e26', { sh: 0.05 }); return; }        // from behind: just the arms
   if (view === 'side') { fp(c, slab([-10, -4], [30, -2], 3), '#1e1e26', { sh: 0.05 }); lens(30, 0, 11); }
   else { fp(c, slab([-58, 0], [-34, 2], 3), '#1e1e26', { sh: 0.05 }); fp(c, slab([48, 2], [70, -2], 3), '#1e1e26', { sh: 0.05 }); fp(c, slab([-12, 2], [26, 2], 3.4), '#1e1e26', { sh: 0.05 }); lens(-24, 4, 14); lens(38, 4, 14); }
 }
@@ -165,8 +177,8 @@ function sunglasses(c, view) {
 function raincoatTorso(c, g, region) {
   piece(c, rectP(-200, -300, 400, 400), '#f4c430', { mul: 0.4, scr: 0.25 });
   piece(c, rectP(-200, g.hem - 2, 400, 3), '#d8a420', { mul: 0.3 });
-  const [a, b] = g.collar; fp(c, slab(a, b, 6), '#e8b428', { sh: 0.08 });
-  for (let k = 1; k < 4; k++) { const [x, y] = mix(a, b, k / 4); fp(c, slab([x - 7, y - 2], [x + 7, y + 2], 3.2), '#7a4a2a', { sh: 0.08 }); }   // toggles
+  if (g.collar) { const [a, b] = g.collar; fp(c, slab(a, b, 6), '#e8b428', { sh: 0.08 });
+  for (let k = 1; k < 4; k++) { const [x, y] = mix(a, b, k / 4); fp(c, slab([x - 7, y - 2], [x + 7, y + 2], 3.2), '#7a4a2a', { sh: 0.08 }); } }   // toggles
   edge(c, region, 4, '#d8a420');
 }
 function souwester(c, view) {
@@ -192,7 +204,7 @@ function camellias(c, view) {
 function bluecothTorso(c, g, region) {
   piece(c, rectP(-200, -300, 400, 400), '#24407a', { mul: 0.45, scr: 0.15 });
   for (let y = -300, row = 0; y < 100; y += 18, row++) for (let x = -200 + (row % 2) * 9; x < 200; x += 18) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; piece(c, ell(x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2, 2.4, 1.4, a), '#eef2f8', { mul: 0.15 }); } }
-  const [a, b] = g.collar; for (let k = 1; k < 4; k++) { const [x, y] = mix(a, b, k / 4.5); fp(c, slab([x - 6, y], [x + 6, y], 2.4), '#eef2f8', { sh: 0.08 }); fp(c, circ(x + 6, y, 2.4), '#eef2f8', { sh: 0.05 }); }   // knot buttons
+  if (g.collar) { const [a, b] = g.collar; for (let k = 1; k < 4; k++) { const [x, y] = mix(a, b, k / 4.5); fp(c, slab([x - 6, y], [x + 6, y], 2.4), '#eef2f8', { sh: 0.08 }); fp(c, circ(x + 6, y, 2.4), '#eef2f8', { sh: 0.05 }); } }   // knot buttons
   edge(c, region, 5, '#eef2f8'); edge(c, region, 3, '#24407a');
 }
 function feltHat(c, view) {
@@ -220,23 +232,27 @@ const OUTFITS = {
   bluecloth: { torso: bluecothTorso, sleeveCol: '#24407a', sleeveTrim: '#eef2f8', head: feltHat },
 };
 // the layers, called from the poses
-function wearTorso(c, id, pose, body, part = 'body') {
-  const o = OUTFITS[id]; if (!o || !o.torso) return; const g = OUTFIT_GEO[pose], region = g.region();
+function wearTorso(c, id, pose, body, part = 'body', g = OUTFIT_GEO[pose]) {
+  const o = OUTFITS[id]; if (!o || !o.torso) return; const region = g.region();
   clipped(c, body, () => clipped(c, region, () => o.torso(c, g, region, part)));
 }
-function wearSleeve(c, id, pose, a = 0) {
-  const o = OUTFITS[id]; if (!o || !o.sleeveCol) return; const [s0, s1, w0, w1] = OUTFIT_GEO[pose].sleeve(a);
+function wearSleeve(c, id, pose, a = 0, g = OUTFIT_GEO[pose]) {
+  const o = OUTFITS[id]; if (!o || !o.sleeveCol || !g.sleeve) return; const list = g.sleeve(a);
+  if (Array.isArray(list[0][0])) { for (const one of list) sleeveOne(c, o, one); return; }            // both front legs (seen from the front or behind)
+  sleeveOne(c, o, list);
+}
+function sleeveOne(c, o, [s0, s1, w0, w1]) {
   const dx = s1[0] - s0[0], dy = s1[1] - s0[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, side = (q, w) => [[q[0] + nx * w / 2, q[1] + ny * w / 2], [q[0] - nx * w / 2, q[1] - ny * w / 2]];
   const [a0, a1] = side(s0, w0), [b0, b1] = side(s1, w1), p = union(circ(s0[0], s0[1], w0 / 2), poly([a0, b0, b1, a1]));   // round at the shoulder, cut straight across at the bottom
   fp(c, p, o.sleeveCol, { sh: 0.14 });
   const c0 = side(mix(s0, s1, 0.84), w1 + 2);
   clipped(c, p, () => { if (o.sleeveStripe) for (let y = -120; y < 20; y += 13) piece(c, rectP(-200, y, 400, 6), o.sleeveStripe, { mul: 0.4 }); piece(c, poly([c0[0], ...side(s1, w1 + 2).slice(0, 1), side(s1, w1 + 2)[1], c0[1]]), o.sleeveTrim, { mul: 0.4 }); });   // a cuff along the bottom
 }
-function wearNeck(c, id, pose) { const o = OUTFITS[id]; if (o && o.neck) o.neck(c, OUTFIT_GEO[pose], pose); }
+function wearNeck(c, id, pose) { const o = OUTFITS[id], g = OUTFIT_GEO[pose]; if (o && o.neck && g && g.neck) o.neck(c, g, pose === 'shake' ? 'sit' : pose); }
 function wearHead(c, id, view) { const o = OUTFITS[id]; if (o && o.head) o.head(c, view); }
 
 // ---- the poses that show his clothes so far (the rest come in dress-up step 2) ----
-const OUTFIT_POSES = /^parker\.(sit|stand|trot|look|sniff|bat|tug|nosepush|lie)\|/;
+const OUTFIT_POSES = /^parker\.(sit|stand|trot|look|sniff|bat|tug|nosepush|lie|belly|flat|bow|shake|sill|back|stiff|yawn|stretch)\|/;
 
 // ---- the art list: him in each outfit, sitting (the shop and the wardrobe use these as pictures) ----
 ART.def('outfit.none', { group: 'outfit', box: BOX_SIT, k: K_DOG, draw: c => drawSitB(c, 'happy', 0.1, { outfit: null }), note: 'him in nothing but his harness (the wardrobe\'s "nothing" button)' });
@@ -262,13 +278,37 @@ function buyOutfit(id) {
   writeSave(S); return msg;
 }
 // put one on (null = take it off); he's pleased (dress-up step 2: a new outfit takes some getting used to)
+// put one on (null = take it off). Something new to wear and he freezes, "-_-", until you play with him with a toy — or,
+// left alone, he gets used to it by himself after a while (HABITS.seal.minutes). Taking clothes off never does that.
 function setOutfit(id) {
   if (S.trip) { toastText(T('wardrobe.away'), 2400); return false; }
   if ((S.wardrobe.on || null) === (id || null)) return false;
-  S.wardrobe.on = id || null; writeSave(S); SFX.paper(3);
-  if (P.present && !P.pack && !/^(sleep|nap|stir|inhouse|goin|away)$/.test(P.mode)) { setMode('wag', HABITS.reactionTime.wag); const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 30, vy: -22, sway: 1, life: 1.4, scale: 0.8 }); }
-  return true;
+  S.wardrobe.on = id || null; SFX.paper(3);
+  if (id) { S.wardrobe.sealUntil = Clock.now() + HABITS.seal.minutes * 60000; UI.sealHint = true; if (parkerFreeToSeal()) setMode('sealed', HABITS.seal.hold); }
+  else { const was = sealed(); S.wardrobe.sealUntil = 0; if (was && P.mode === 'sealed') pickNext(); }
+  writeSave(S); return true;
 }
+const sealed = () => !!(S.wardrobe && S.wardrobe.on && Clock.now() < (S.wardrobe.sealUntil || 0));
+const parkerFreeToSeal = () => P.present && !P.pack && !P.hold && !/^(sleep|nap|stir|inhouse|goin|away|packup|departLook|arrive|gift|drowsy|trot|turn)$/.test(P.mode);
+// he got used to it: by playing (a toy) or by himself (time); a shake, a wag, a heart
+function unseal(how) {
+  if (!S.wardrobe.sealUntil) return; S.wardrobe.sealUntil = 0; writeSave(S);
+  if (!P.present) return;
+  const [hx, hy] = parkerCenter(); fx({ type: 'spr', key: 'fx.heart', x: hx, y: hy - 30, vy: -22, sway: 1, life: 1.5, scale: 0.85 }); SFX.pop();
+  toastText(T(how === 'play' ? 'seal.done' : 'seal.self'), 3400);
+  if (P.mode === 'sealed') setMode('wag', HABITS.reactionTime.wag);
+}
+// every frame: playing with a toy breaks the spell; so does enough time; a tap while he's frozen just wobbles him
+const SEAL_PLAY = /^(fetch|chase|tug|shake|yarnbat|yarnchase|temari|nudge|bubblego|bubblewait|bubblehop|kitechase|sprinkplay|ropewin|pickup|present|waitthrow|chew)$/;
+function sealTick() {
+  if (!S.wardrobe || !S.wardrobe.sealUntil) return;
+  if (!S.wardrobe.on) { S.wardrobe.sealUntil = 0; return; }
+  if (P.present && SEAL_PLAY.test(P.mode)) return unseal('play');
+  if (Clock.now() >= S.wardrobe.sealUntil) return unseal('time');
+}
+// when he's free: still frozen? stay put. A twirl now and then to show his clothes off (not when frozen, not too often)
+function sealPick() { if (sealed() && parkerFreeToSeal()) { setMode('sealed', HABITS.seal.hold); return true; } return false; }
+const canSpin = () => !!(S.wardrobe && S.wardrobe.on) && !sealed() && TT > (P.spinAt || 0);
 function openWardrobe() { openPanel('wardrobe'); }
 // his picture in an outfit for the panels (grey paper when it's still locked)
 function outfitIcon(id, sz, locked) {

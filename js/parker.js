@@ -52,10 +52,24 @@ function ear(c, E, o = {}) {
 }
 
 // ---- small details (the only lines) ----
+// (dress-up step 2) the sticker-style faces: flat "-_-", yawn, and the ones for postcards — stars, surprised, dizzy, sweat,
+// bliss, teary, pout, yuck. Simple marks rather than a real dog's face, like stickers in a chat.
+const EMOJI_EYES = { flat: 1, yawn: 1, yuck: 1, stars: 1, surprised: 1, dizzy: 1, teary: 1, pout: 1 };
+function emojiEye(c, x, y, R, expr, i) {
+  c.strokeStyle = PK.line; c.fillStyle = PK.eye;
+  if (expr === 'flat') { c.lineWidth = R * 0.5; c.beginPath(); c.moveTo(x - R * 1.15, y + R * 0.3); c.lineTo(x + R * 1.15, y + R * 0.3); c.stroke(); }
+  else if (expr === 'yawn' || expr === 'yuck') { const d = i ? -1 : 1; c.lineWidth = R * 0.48; c.beginPath(); c.moveTo(x - d * R * 0.9, y - R * 0.9); c.lineTo(x + d * R * 0.8, y + R * 0.05); c.lineTo(x - d * R * 0.9, y + R * 0.9); c.stroke(); }   // > <
+  else if (expr === 'stars') { const p = new Path2D(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? 0.48 : 1.45) * R; k ? p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : p.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } p.closePath(); c.fillStyle = '#f5c04a'; c.fill(p); c.lineWidth = R * 0.22; c.stroke(p); c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(x - R * 0.3, y - R * 0.4, R * 0.25, 0, TAU); c.fill(); }
+  else if (expr === 'surprised') { c.beginPath(); c.arc(x, y, R * 1.25, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,253,245,0.95)'; c.beginPath(); c.arc(x + R * 0.45, y - R * 0.45, R * 0.38, 0, TAU); c.fill(); c.beginPath(); c.arc(x - R * 0.4, y + R * 0.45, R * 0.18, 0, TAU); c.fill(); }
+  else if (expr === 'dizzy') { c.lineWidth = R * 0.32; c.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * TAU * 2.2, r = R * 1.25 * k / 40; k ? c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : c.moveTo(x, y); } c.stroke(); }
+  else if (expr === 'teary') { c.beginPath(); c.arc(x, y, R * 1.3, 0, TAU); c.fill(); c.fillStyle = '#a8d8f0'; c.beginPath(); c.ellipse(x, y + R * 0.75, R * 1.05, R * 0.45, 0, 0, Math.PI); c.fill(); c.fillStyle = 'rgba(255,253,245,0.95)'; c.beginPath(); c.arc(x + R * 0.45, y - R * 0.5, R * 0.42, 0, TAU); c.fill(); c.beginPath(); c.arc(x - R * 0.45, y - R * 0.1, R * 0.2, 0, TAU); c.fill(); }
+  else if (expr === 'pout') { c.save(); c.beginPath(); c.rect(x - R * 2, y - R * 0.25, R * 4, R * 3); c.clip(); c.beginPath(); c.arc(x, y + R * 0.2, R, 0, TAU); c.fill(); c.restore(); c.lineWidth = R * 0.42; c.beginPath(); c.moveTo(x - R * 1.2, y - R * 0.25); c.lineTo(x + R * 1.2, y - R * 0.25); c.stroke(); }   // half-closed, unimpressed
+}
 function eyes(c, pts, R, expr) {
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const [x, y] of pts) {
-    if (expr === 'happy' || expr === 'content') {          // closed, smiling ∩
+  for (const [i, [x, y]] of pts.entries()) {
+    if (EMOJI_EYES[expr]) emojiEye(c, x, y, R, expr, i);
+    else if (expr === 'happy' || expr === 'content' || expr === 'bliss') {          // closed, smiling ∩
       c.strokeStyle = PK.line; c.lineWidth = R * 0.55;
       c.beginPath(); c.moveTo(x - R * 1.15, y + R * 0.35); c.quadraticCurveTo(x, y - R * 1.35, x + R * 1.15, y + R * 0.35); c.stroke();
     } else if (expr === 'sleepy' || expr === 'blink') {  // closed, relaxed ‿
@@ -92,7 +106,23 @@ function tongue(c, x, y, w, h, tilt = 0) {
 // front mouth: little "w" under the nose / open smile
 function mouthFront(c, mx, my, s, expr) {
   c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = PK.line; c.lineWidth = 2 * s;
-  if (expr === 'happy' || expr === 'pant' || expr === 'run') {
+  if (expr === 'yawn') {                                       // a huge yawn: wide open, the tongue curled at the bottom
+    c.beginPath(); c.moveTo(mx, my - 3 * s); c.lineTo(mx, my + 1 * s); c.stroke();
+    const p = ell(mx, my + 13 * s, 11 * s, 14 * s); piece(c, p, PK.mouth, { mul: 0.5, scr: 0.08 }); c.stroke(p);
+    clipped(c, p, () => tongue(c, mx, my + 22 * s, 16 * s, 10 * s, 0));
+  } else if (expr === 'surprised') { c.beginPath(); c.moveTo(mx, my - 3 * s); c.lineTo(mx, my + 2 * s); c.stroke(); const p = ell(mx, my + 8 * s, 4.5 * s, 5.5 * s); piece(c, p, PK.mouth, { mul: 0.5 }); c.stroke(p); }
+  else if (expr === 'yuck') {                                   // tongue out, "bleh"
+    c.beginPath(); c.moveTo(mx, my - 3 * s); c.lineTo(mx, my + 2 * s); c.stroke();
+    c.beginPath(); c.moveTo(mx - 9 * s, my + 4 * s); c.quadraticCurveTo(mx - 4 * s, my + 1 * s, mx, my + 3 * s); c.quadraticCurveTo(mx + 4 * s, my + 5 * s, mx + 9 * s, my + 2 * s); c.stroke();
+    tongue(c, mx + 3 * s, my + 11 * s, 9 * s, 12 * s, 0.25);
+  } else if (expr === 'flat' || expr === 'pout' || expr === 'teary' || expr === 'dizzy' || expr === 'sweat') {
+    c.beginPath(); c.moveTo(mx, my - 3 * s); c.lineTo(mx, my + 2 * s); c.stroke();
+    c.beginPath();
+    if (expr === 'flat') { c.moveTo(mx - 6 * s, my + 4 * s); c.lineTo(mx + 6 * s, my + 4 * s); }                                         // a small flat line
+    else if (expr === 'pout') { c.moveTo(mx - 7 * s, my + 7 * s); c.quadraticCurveTo(mx, my + 1 * s, mx + 7 * s, my + 7 * s); }       // turned down
+    else { for (let k = 0; k <= 4; k++) { const x = mx - 9 * s + k * 4.5 * s, y = my + 4 * s + (k % 2 ? 2.4 : -1.2) * s; k ? c.lineTo(x, y) : c.moveTo(x, y); } }   // wobbly
+    c.stroke();
+  } else if (expr === 'happy' || expr === 'pant' || expr === 'run' || expr === 'stars' || expr === 'bliss') {
     const p = new Path2D();
     p.moveTo(mx - 12 * s, my + 1 * s); p.quadraticCurveTo(mx, my + 5 * s, mx + 10 * s, my + 1 * s);
     p.quadraticCurveTo(mx + 1 * s, my + 22 * s, mx - 12 * s, my + 1 * s); p.closePath();
@@ -131,7 +161,7 @@ function legs(c, list, col) {
 // ================= HEADS =================
 // three-quarter head, facing the viewer and a little to the right. G = geometry, origin = head centre
 function head3q(c, G, expr) {
-  const droop = expr === 'sleepy' ? 0.22 : expr === 'run' ? 0.62 : expr === 'happy' ? 0.08 : 0;   // run: ears blown back flat
+  const droop = expr === 'sleepy' ? 0.22 : expr === 'run' ? 0.62 : expr === 'happy' ? 0.08 : /^(flat|teary)$/.test(expr) ? 0.4 : 0;   // run: ears blown back flat; flat / teary: ears down
   ear(c, G.earL, { droop: -droop }); ear(c, G.earR, { droop });
   const head = union(ell(...G.skull), ell(...G.cheek));
   fp(c, head, PK.fur, { sh: 0.2 });
@@ -142,6 +172,23 @@ function head3q(c, G, expr) {
   mouthFront(c, nx, ny + nry + 1.5 * G.s, G.s, expr);
   nose(c, nx, ny, nrx, nry);
   if (HEAD_SNOW) noseSnow(c, nx, ny, nrx, nry);
+  faceMarks(c, G, expr);
+}
+// the little marks round a sticker face: gloom lines, a sweat drop, tears, sparkles, brows
+function faceMarks(c, G, expr) {
+  const [[lx, ly], [rx, ry]] = G.eyes, R = G.eyeR, top = G.skull[1] - G.skull[3] * 0.7;
+  c.save(); c.lineCap = 'round'; c.strokeStyle = PK.line;
+  const drop = (x, y, k, col = '#8cc8ec') => { const p = new Path2D(); p.moveTo(x, y - 9 * k); p.quadraticCurveTo(x + 6 * k, y, x, y + 4 * k); p.quadraticCurveTo(x - 6 * k, y, x, y - 9 * k); fp(c, p, col, { sh: 0.1, mul: 0.2 }); piece(c, ell(x - 1.5 * k, y - 2 * k, 1.2 * k, 2 * k), 'rgba(255,255,255,0.8)', { mul: 0 }); };
+  const spark = (x, y, k) => fp(c, poly([[x, y - 8 * k], [x + 2 * k, y - 2 * k], [x + 8 * k, y], [x + 2 * k, y + 2 * k], [x, y + 8 * k], [x - 2 * k, y + 2 * k], [x - 8 * k, y], [x - 2 * k, y - 2 * k]]), '#f5c04a', { sh: 0.08, mul: 0.2 });
+  if (expr === 'flat' || expr === 'yuck') { c.strokeStyle = expr === 'yuck' ? 'rgba(110,150,90,0.75)' : 'rgba(110,120,160,0.75)'; c.lineWidth = 2.6; for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(lx + 6 + k * 9, top + 8); c.lineTo(lx + 6 + k * 9, top + 24); c.stroke(); } }   // gloom lines
+  if (expr === 'sweat') drop(rx + R * 3.4, ry - R * 3, 1.3);
+  if (expr === 'teary') { drop(lx - R * 0.6, ly + R * 2.6, 0.9); drop(rx + R * 0.8, ry + R * 2.4, 0.8); }
+  if (expr === 'teary' || expr === 'pout') { c.lineWidth = 2.6; const up = expr === 'teary' ? -1 : 1; for (const [x, y, d] of [[lx, ly, -1], [rx, ry, 1]]) { c.beginPath(); c.moveTo(x + d * R * 1.3, y - R * 2.2 - up * 3); c.lineTo(x - d * R * 0.6, y - R * 2.2 + up * 3); c.stroke(); } }   // brows: sad / cross
+  if (expr === 'stars' || expr === 'bliss') { spark(rx + R * 3.6, ry - R * 2.6, 0.9); spark(lx - R * 3.4, ly - R * 3.2, 0.6); }
+  if (expr === 'bliss') { c.save(); c.globalAlpha = 0.5; blush(c, G.blush, G.blushR * 1.3, 0.9); c.restore(); }
+  if (expr === 'surprised') { c.lineWidth = 2.4; for (const a of [-0.5, 0, 0.5]) { const x = (lx + rx) / 2 + Math.sin(a) * 66, y = top - 6 - Math.cos(a) * 10; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a) * 9, y - Math.cos(a) * 9); c.stroke(); } }
+  if (expr === 'dizzy') { c.strokeStyle = 'rgba(110,110,150,0.7)'; c.lineWidth = 2; c.beginPath(); c.ellipse((lx + rx) / 2, top - 4, 34, 8, 0, 0, TAU); c.stroke(); for (const a of [0.4, 2.2, 4.1]) spark((lx + rx) / 2 + Math.cos(a) * 34, top - 4 + Math.sin(a) * 8, 0.5); }
+  c.restore();
 }
 // a dab of snow on his nose (stage 3): the sprite builder switches it on for drawings whose key ends in |sn
 let HEAD_SNOW = false;
@@ -464,17 +511,19 @@ function drawFlatB(c, k = 0) {
   tail(c, -84, -16, 19);
   fp(c, union(limb([-36, -12], [-100, -9], 17, 13), ell(-104, -8, 11, 6)), PK.furS, { sh: 0.14 });    // far hind leg, stretched back
   fp(c, union(limb([34, -14], [88, -7], 17, 15), ell(92, -6, 11, 6)), PK.furS, { sh: 0.14 });         // far front leg
-  const body = union(ell(-6, -24 - br, 66, 22 + br), circ(-40, -24, 22), circ(30, -26 - br * 0.6, 24 + br * 0.6));
+  const body = union(ell(-6, -24 - br, 66, 22 + br), circ(-40, -24, 22), circ(30, -26 - br * 0.6, 24 + br * 0.6)), fit = WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
+  if (fit) wearTorso(c, fit, 'flat', body);
   clipped(c, body, () => {
     c.save(); c.globalAlpha = 0.85; piece(c, ell(0, -3, 70, 8), PK.furS, { mul: 0.5, scr: 0.1 }); c.restore();
-    c.save(); c.globalAlpha = 0.5; piece(c, ell(-14, -44, 56, 8), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.5; piece(c, ell(-14, -44, 56, 8), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore(); }
     girth(c, [6, -50 - br], [10, -2], 10);
     band(c, [40, -48 - br], [8, -48 - br], 8, PK.hNavy, { sh: 0.14 });
   });
   fp(c, union(limb([-28, -10], [-94, -3], 19, 15), ell(-98, -3, 12, 6.5)), PK.fur, { sh: 0.16 });     // near hind leg, frog-style
   fp(c, union(limb([40, -12], [98, -5], 19, 17), ell(102, -5, 12, 7)), PK.fur, { sh: 0.14 });         // near front leg
-  c.save(); c.translate(88, -42 - br * 0.4); c.rotate(0.1); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, 'pant'); c.restore();
+  if (fit) { wearSleeve(c, fit, 'flat'); wearNeck(c, fit, 'flat'); }
+  c.save(); c.translate(88, -42 - br * 0.4); c.rotate(0.1); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, 'pant'); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_FLAT = { w: 320, h: 150, ox: 140, oy: 128 };
 // sniffing: standing, head low, two drawings (sniff-sniff)
@@ -495,16 +544,18 @@ function drawBellyB(c, k = 0) {
   tail(c, -70, -26, 22);
   legUp([20, -46], 0.2 + 0.14 * kick, 40, 20, PK.furS);
   legUp([-34, -46], -0.3 - 0.14 * kick, 38, 22, PK.furS);
-  const body = union(ell(-2, -30, 64, 28), circ(-38, -30, 28), circ(32, -32, 28));
+  const body = union(ell(-2, -30, 64, 28), circ(-38, -30, 28), circ(32, -32, 28)), fit = WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
+  if (fit) wearTorso(c, fit, 'belly', body);
   clipped(c, body, () => {
-    c.save(); c.globalAlpha = 0.9; piece(c, ell(-6, -50, 52, 15), '#fbe1d8', { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.9; piece(c, ell(-6, -50, 52, 15), '#fbe1d8', { mul: 0.4, scr: 0.1 }); c.restore(); }
     c.save(); c.globalAlpha = 0.8; piece(c, ell(0, -4, 66, 8), PK.furS, { mul: 0.4, scr: 0.1 }); c.restore();
     girth(c, [10, -2], [6, -60], 10, 0.3);
   });
   legUp([34, -48], 0.05 - 0.16 * kick, 42, 22, PK.fur);
   legUp([-22, -48], -0.12 + 0.16 * kick, 40, 24, PK.fur);
-  c.save(); c.translate(100, -42); c.rotate(0.45); c.scale(0.84, 0.84); head3q(c, DESIGNS.B.q.G, 'happy'); c.restore();
+  if (fit) { wearSleeve(c, fit, 'belly', 0.05 - 0.16 * kick); wearNeck(c, fit, 'belly'); }
+  c.save(); c.translate(100, -42); c.rotate(0.45); c.scale(0.84, 0.84); head3q(c, DESIGNS.B.q.G, 'happy'); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_BELLY = { w: 300, h: 190, ox: 110, oy: 160 };
 // the little breath cloud of a happy sigh
@@ -516,8 +567,9 @@ function drawPlayBowB(c, expr = 'pant', o = {}) {
   fp(c, union(limb([-52, -62], [-58, -8], 22, 18), ell(-54, -7, 12, 7)), PK.furS, { sh: 0.14 });          // far hind leg
   fp(c, union(limb([36, -24], [80, -12], 18, 16), ell(86, -10, 12, 6.5)), PK.furS, { sh: 0.14 });        // far foreleg
   c.save(); c.translate(-50, -88); c.rotate(wag); c.translate(50, 88); tailBase(c, -64, -110, 25, [-50, -84]); c.restore();
-  const body = union(ell(-6, -58, 62, 32, 0.4), circ(30, -38, 30), circ(-40, -74, 32));
+  const body = union(ell(-6, -58, 62, 32, 0.4), circ(30, -38, 30), circ(-40, -74, 32)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
+  if (fit) wearTorso(c, fit, 'bow', body);
   clipped(c, body, () => {
     c.save(); c.globalAlpha = 0.8; piece(c, ell(0, -26, 60, 12, 0.4), PK.furS, { mul: 0.4, scr: 0.1 }); c.restore();
     girth(c, [0, -84], [24, -16], 10, 0.3);
@@ -526,18 +578,20 @@ function drawPlayBowB(c, expr = 'pant', o = {}) {
   if (o.pack) backpack(c, -24, -96, 0.38);
   fp(c, union(limb([-40, -64], [-44, -8], 26, 20), ell(-38, -7, 13, 7.5)), PK.fur, { sh: 0.16 });         // near hind leg
   fp(c, union(limb([44, -22], [92, -10], 20, 18), ell(98, -9, 13, 7)), PK.fur, { sh: 0.14 });            // near foreleg
+  if (fit) { wearSleeve(c, fit, 'bow'); wearNeck(c, fit, 'bow'); }
   c.save(); c.translate(-50, -88); c.rotate(wag); c.translate(50, 88); tail(c, -64, -110, 25); c.restore();
-  c.save(); c.translate(76, -66); c.rotate(-0.12); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, expr); c.restore();
+  c.save(); c.translate(76, -66); c.rotate(-0.12); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, expr); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_BOW = { w: 300, h: 200, ox: 125, oy: 186 };
 
 // ---- sitting, seen from behind (watching something far away) ----
 function drawBackSitB(c, o = {}) {
   fp(c, union(ell(-30, -12, 24, 13), ell(30, -12, 24, 13)), PK.fur, { sh: 0.16 });                       // haunches
-  const body = union(ell(0, -64, 46, 54), circ(0, -32, 44));
+  const body = union(ell(0, -64, 46, 54), circ(0, -32, 44)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.18 });
+  if (fit) wearTorso(c, fit, 'back', body);
   clipped(c, body, () => {
-    c.save(); c.globalAlpha = 0.45; piece(c, ell(0, -96, 24, 30), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.45; piece(c, ell(0, -96, 24, 30), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore(); }
     band(c, [0, -116], [0, -78], 8, PK.hNavy, { sh: 0.12 });
     band(c, [-50, -80], [50, -80], 10, PK.hKhaki, { sh: 0.14 }); band(c, [-16, -80], [16, -80], 10, PK.hRed, { sh: 0.12 });
   });
@@ -549,6 +603,7 @@ function drawBackSitB(c, o = {}) {
   for (const d of [-1, 1]) ear(c, { b1: [d * 50, -156], b2: [d * 8, -186], tip: [d * 42, -232], r: 11 }, { inner: false });
   fp(c, union(circ(0, -148, 50), ell(0, -130, 56, 36)), PK.fur, { sh: 0.2 });
   clipped(c, circ(0, -148, 50), () => { c.save(); c.globalAlpha = 0.35; piece(c, ell(0, -186, 30, 12), PK.cream, { mul: 0.3 }); c.restore(); });
+  if (fit) { c.save(); c.translate(0, -142); c.scale(0.85, 0.85); wearHead(c, fit, 'back'); c.restore(); }
   tail(c, -8, -46, 22);                                                                                    // curl resting on his rump
 }
 const BOX_BACK = { w: 220, h: 260, ox: 110, oy: 248 };
@@ -558,22 +613,25 @@ function drawSillB(c, reach = 240, wag = 0, look = 0) {
   const hip = -56, sh = -reach + 70, hy = -reach - 30, cy = hy + 50;                                       // hips, shoulders, the middle of his head, his collar
   for (const d of [-1, 1]) fp(c, union(limb([d * 24, hip + 14], [d * 27, -8], 22, 18), ell(d * 29, -6, 15, 8)), PK.furS, { sh: 0.16 });   // hind legs, standing
   // one piece from rump to the back of his neck, so his head sits on him (not floating above his shoulders)
-  const body = union(ell(0, hip - 8, 50, 44), ell(0, (hip + sh) / 2, 44, (hip - sh) / 2 + 12), ell(0, sh + 4, 50, 38), ell(0, (sh + hy) / 2 + 8, 38, (sh - hy) / 2 + 6));
+  const body = union(ell(0, hip - 8, 50, 44), ell(0, (hip + sh) / 2, 44, (hip - sh) / 2 + 12), ell(0, sh + 4, 50, 38), ell(0, (sh + hy) / 2 + 8, 38, (sh - hy) / 2 + 6)), fit = WEAR, sg = fit && sillGeo(reach);
   fp(c, body, PK.fur, { sh: 0.18 });
+  if (fit) wearTorso(c, fit, 'sill', body, 'body', sg);
   clipped(c, body, () => {
-    c.save(); c.globalAlpha = 0.45; piece(c, ell(0, sh + 36, 22, 44), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.45; piece(c, ell(0, sh + 36, 22, 44), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore(); }
     band(c, [0, cy + 4], [0, sh + 50], 8, PK.hNavy, { sh: 0.12 });                                          // the strap down his back, from the collar to the girth
     band(c, [-52, sh + 50], [52, sh + 50], 10, PK.hKhaki, { sh: 0.14 }); band(c, [-16, sh + 50], [16, sh + 50], 10, PK.hRed, { sh: 0.12 });
   });
   fp(c, union(ell(-30, hip + 4, 27, 24), ell(30, hip + 4, 27, 24)), PK.fur, { sh: 0.16 });                 // haunches
   c.save(); c.translate(0, hip - 4); c.rotate(wag); tail(c, -4, -12, 21); c.restore();                     // the curl on his rump, wagging
-  for (const d of [-1, 1]) fp(c, union(limb([d * 34, sh + 6], [d * 50, -reach + 3], 22, 17), ell(d * 52, -reach + 1, 15, 8.5)), PK.fur, { sh: 0.15 });   // front legs up from his shoulders, paws on the sill either side of his head
+  for (const d of [-1, 1]) fp(c, union(limb([d * 34, sh + 6], [d * 50, -reach + 3], 22, 17), ell(d * 52, -reach + 1, 15, 8.5)), PK.fur, { sh: 0.15 });
+  if (fit) wearSleeve(c, fit, 'sill', 0, sg);   // front legs up from his shoulders, paws on the sill either side of his head
   const nl = new Path2D(); nl.moveTo(-34, cy - 6); nl.quadraticCurveTo(0, cy + 8, 34, cy - 6); nl.lineTo(34, cy + 3); nl.quadraticCurveTo(0, cy + 17, -34, cy + 3); nl.closePath();
   clipped(c, body, () => twoTone(c, nl, 0, PK.hGreen, PK.hYellow));                                       // the collar, at the base of his neck
   c.save(); c.translate(look * 7, hy); c.rotate(look * 0.14); c.translate(0, 148);                        // the back of his head, looking out; turned a little as he follows something
   for (const d of [-1, 1]) ear(c, { b1: [d * 44, -158], b2: [d * 8, -184], tip: [d * 38, -226 + (d === Math.sign(look) ? 4 : 0)], r: 11 }, { inner: false });
   fp(c, union(circ(0, -148, 44), ell(0, -126, 44, 30)), PK.fur, { sh: 0.2 });
   clipped(c, circ(0, -148, 44), () => { c.save(); c.globalAlpha = 0.35; piece(c, ell(0, -182, 26, 10), PK.cream, { mul: 0.3 }); c.restore(); });
+  if (fit) { c.save(); c.translate(0, -142); c.scale(0.76, 0.76); wearHead(c, fit, 'back'); c.restore(); }
   c.restore();
 }
 const BOX_SILL = { w: 220, h: 440, ox: 110, oy: 424 };
@@ -672,15 +730,19 @@ function drawShakeB(c, k = 0, o = {}) {
   for (const s of [-1, 1]) fp(c, union(limb([s * 30, -52], [s * 34, -8], 18, 16), ell(s * 36, -6, 12, 7)), PK.furS, { sh: 0.14 });   // hind legs behind
   const body = ell(d * 4, -72, 46, 36, d * 0.08);
   const spikes = new Path2D(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = d * 4 + Math.cos(a) * 44, y = -72 + Math.sin(a) * 34; spikes.addPath(poly([[x - Math.sin(a) * 6, y + Math.cos(a) * 6], [x + Math.cos(a) * 12, y + Math.sin(a) * 12], [x + Math.sin(a) * 6, y - Math.cos(a) * 6]])); }
+  const fit = WEAR;
   fp(c, union(body, spikes), PK.fur, { sh: 0.16 });                         // wet, spiky outline
+  if (fit) wearTorso(c, fit, 'shake', body);
   if (o.pack) for (const s of [-1, 1]) band(c, [s * 30, -100], [s * 36, -62], 7, '#c7453a', { sh: 0.12 });
   fp(c, ell(0, -50, 32, 22), PK.fur, { sh: 0.12 });
+  if (fit) wearTorso(c, fit, 'shake', ell(0, -50, 32, 22), 'chest');
   band(c, [3, -60], [3, -30], 8, PK.hBlue, { sh: 0.12 });
   for (const s of [-1, 1]) fp(c, union(limb([s * 16, -52], [s * 18, -6], 19, 17), ell(s * 19, -5, 13, 7.5)), PK.fur, { sh: 0.16 });   // forelegs
+  if (fit) { wearSleeve(c, fit, 'shake'); wearNeck(c, fit, 'shake'); }
   // motion: pale paper slivers either side, and drops flying off
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const r = 64 + i * 12, p = new Path2D(); p.arc(d * 6, -110, r, s > 0 ? -0.5 : Math.PI - 0.4, s > 0 ? 0.4 : Math.PI + 0.5); p.arc(d * 6, -110, r - 4, s > 0 ? 0.4 : Math.PI + 0.5, s > 0 ? -0.5 : Math.PI - 0.4, true); p.closePath(); piece(c, p, '#cfe8f6', { mul: 0.2 }); }
   for (const [x, y] of [[-78, -150], [84, -140], [-70, -96], [90, -100], [-60, -170], [66, -172]]) { const p = new Path2D(); p.moveTo(x, y - 7); p.quadraticCurveTo(x + 5, y, x, y + 4); p.quadraticCurveTo(x - 5, y, x, y - 7); fp(c, p, '#7cc4ec', { sh: 0.1, mul: 0.4 }); }
-  c.save(); c.translate(d * 14, -118); c.rotate(d * 0.34); c.scale(0.78, 0.78); head3q(c, DESIGNS.B.q.G, o.expr || 'happy'); c.restore();
+  c.save(); c.translate(d * 14, -118); c.rotate(d * 0.34); c.scale(0.78, 0.78); head3q(c, DESIGNS.B.q.G, o.expr || 'happy'); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_SHAKE = { w: 260, h: 260, ox: 130, oy: 236 };
 
@@ -726,6 +788,9 @@ scarfFront = ART.part('parker.part.scarfFront', { group: 'parker.part', flex: tr
   pose('belly', BOX_BELLY, (c, a) => drawBellyB(c, +a[0]), 'frame 0–1');
   pose('bow', BOX_BOW, (c, a) => drawPlayBowB(c, a[0], { wag: +(a[1] || 0) }), 'expr | wag');
   pose('shake', BOX_SHAKE, (c, a) => drawShakeB(c, +a[0]), 'frame 0–1');
+  // dress-up step 2: frozen stiff in new clothes (legs locked, ears down, "-_-"; k = a tiny tremble), and the back half of a stretch
+  pose('stiff', BOX_STAND, (c, a) => { c.translate(+a[0] ? 0.8 : -0.8, 0); drawStandB(c, { ...STAND0, bob: 4, legs: { fn: { a: 0.24, lift: 0 }, ff: { a: 0.14, lift: 0 }, hn: { a: -0.24, lift: 0 }, hf: { a: -0.14, lift: 0 } }, head: { view: 'q', dx: -8, dy: 8, rot: 0 }, expr: 'flat' }); }, 'frozen in new clothes: tremble 0/1');
+  pose('stretch', BOX_STAND, (c, a) => drawStandB(c, { ...STAND0, tilt: -0.06, legs: { fn: { a: 0.1, lift: 0 }, ff: { a: 0.05, lift: 0 }, hn: { a: -1.05, lift: 10 }, hf: { a: -0.2, lift: 0 } }, head: { view: 'side', dx: 2, dy: -6, rot: -0.2 }, expr: +a[0] ? 'blink' : 'sleepy' }), 'stretching a hind leg out behind: eyes 0 closed / 1 blink');
   pose('sill', BOX_SILL, (c, a) => drawSillB(c, +a[0], +(a[1] || 0), +(a[2] || 0)), 'at the window, from behind (stage 6): sill height | tail wag | head turn');
   ART.def('parker.door', { group: 'parker', box: BOX_DOOR, k: 1, stick: false, draw: (c, a) => drawDoorNap(c, a[0], +a[1]), note: 'his face in the doghouse door: expr | breath' });
   // poses that so far only the postcards use (they call the drawing directly; entered so the list is complete)

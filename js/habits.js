@@ -15,11 +15,11 @@
 const HABITS = {
   // what he does next when he's free, per time of day
   idle: {
-    morning: { sit: 3, trot: 4, sniff: 2, look: 2, lie: 1, nap: 0.5, sigh: 1, inhouse: 0.25 },
-    day:     { sit: 3, trot: 3, sniff: 2, look: 2, lie: 2, nap: 1, sigh: 1, inhouse: 0.35 },
-    dusk:    { sit: 4, trot: 2, sniff: 1, look: 2, lie: 3, nap: 1, sigh: 1.5, inhouse: 0.4 },
-    evening: { sit: 3, lie: 3, look: 2, sniff: 1, trot: 1, sigh: 2, nap: 1, inhouse: 0.5 },   // 19:00–22:00: night sky, but he's still up
-    company: { sit: 3, lie: 3, sigh: 2, look: 1 },                   // woken up at night to keep you company: stays close
+    morning: { sit: 3, trot: 4, sniff: 2, look: 2, lie: 1, nap: 0.5, sigh: 1, inhouse: 0.25, yawn: 0.4, stretch: 0.3 },
+    day:     { sit: 3, trot: 3, sniff: 2, look: 2, lie: 2, nap: 1, sigh: 1, inhouse: 0.35, yawn: 0.3, stretch: 0.25 },
+    dusk:    { sit: 4, trot: 2, sniff: 1, look: 2, lie: 3, nap: 1, sigh: 1.5, inhouse: 0.4, yawn: 0.6, stretch: 0.25 },
+    evening: { sit: 3, lie: 3, look: 2, sniff: 1, trot: 1, sigh: 2, nap: 1, inhouse: 0.5, yawn: 0.9, stretch: 0.2 },   // 19:00–22:00: night sky, but he's still up
+    company: { sit: 3, lie: 3, sigh: 2, look: 1, yawn: 1 },                   // woken up at night to keep you company: stays close
     night:   { sleep: 1 },            // from bedtime he goes to his door and sleeps
   },
   bedtime: [22, 5],                    // he sleeps from 22:00 to 05:00 (real time)
@@ -76,7 +76,10 @@ const HABITS = {
   // in his room (house plan stage 6): what he picks when he's free indoors, and how long things last
   //   window: up on his hind legs, paws on the sill, watching the weather · rug: a roll on the rug · bed: a lie-down / nap on his bed or a cushion
   //   catnap: a nap beside the cat in her bed (when she's in) · catsniff: a sniff at her empty bed (when she's out)
-  room: { pick: { walk: 3, sniff: 2.4, sit: 1.6, bed: 1.6, window: 1.5, rug: 1.3, sigh: 0.5, catnap: 1.4, catsniff: 0.5 }, sill: [5, 9], roll: 3.6, peekLook: 0.6 },
+  room: { pick: { walk: 3, sniff: 2.4, sit: 1.6, bed: 1.6, window: 1.5, rug: 1.3, sigh: 0.5, catnap: 1.4, catsniff: 0.5, yawn: 0.5, stretch: 0.3, spin: 0.4 }, sill: [5, 9], roll: 3.6, peekLook: 0.6 },
+  // dress-up step 2: new clothes take some getting used to (he freezes until you play with him, or for about 10 minutes);
+  // a yawn now and then (more in the evening); a stretch when he gets up from a nap; a twirl to show off his clothes (not often)
+  seal: { minutes: 10, hold: 6 }, yawnTime: 1.9, stretchTime: 2.6, stretchAfterNap: 0.55, spinTime: 1.1, spinEvery: [240, 420],
   printEvery: 13,                      // a paw print every this many scene units walked in snow
 };
 

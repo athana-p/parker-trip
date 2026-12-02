@@ -39,6 +39,7 @@ function openPanel(kind) {
 function closePanel() {
   if (UI.panel === 'shelf') { S.shelf.forEach(s => s.isNew = false); writeSave(S); }
   UI.panel = null; $('panel').classList.add('hidden'); showBars();
+  if (UI.sealHint) { UI.sealHint = false; if (sealed() && P.present) setTimeout(() => toastText(T('seal.hint'), 5200), 400); }   // just put on something new: he isn't used to it yet
 }
 function renderPanel() {
   const body = $('panelBody'); body.innerHTML = '';
@@ -525,6 +526,7 @@ function buildDebug(force) {
   const rr = el('div', 'dbg-row'); rr.append(el('b', '', T('dbg.room')));     // Parker in his room (stage 6)
   const inRoom = fn => () => { if (!ROOMV.on || !P.inRoom || !P.present) return toastText(T('dbg.roomNeed'), 2200); P.onBed = false; if (fn() === false) toastText(T('dbg.roomNone'), 2200); };
   for (const [k, fn] of [['dbg.sill', () => lookOut()], ['dbg.roll', () => rugRoll()], ['dbg.cushion', () => { const c = decorItems().find(r => r.id === 'cushion'); if (!c) return false; roomBed('nap', c); }], ['dbg.fresh', () => { const it = decorItems().filter(r => SHOP_FURN.includes(r.id) || isSmall(r.id)).pop(); if (!it) return false; markFresh(it); pickNext(); }]]) { const b = el('button', 'dbg-b', T(k)); b.onclick = inRoom(fn); rr.append(b); }
+  for (const [k, m, t] of [['dbg.yawn', 'yawn', 'yawnTime'], ['dbg.stretch', 'stretch', 'stretchTime'], ['dbg.spin', 'spin', 'spinTime']]) { const b = el('button', 'dbg-b', T(k)); b.onclick = () => { if (P.present) setMode(m, HABITS[t]); }; rr.append(b); }   // dress-up step 2: try the new moves
   const fa2 = el('button', 'dbg-b', T('dbg.allFits')); fa2.onclick = () => { for (const o of OUTFIT_SHOP) { if (o.been) S.been[o.been] = S.been[o.been] || Clock.now(); if (!outfitOwned(o.id)) S.wardrobe.owned.push(o.id); } if (!S.furn.wardrobe) { S.furn.wardrobe = 1; furnBought('wardrobe'); } writeSave(S); if (UI.panel) renderPanel(); }; rr.append(fa2);   // dress-up: every outfit, and the wardrobe
   const ml = el('button', 'dbg-b', T('dbg.melt')); ml.onclick = () => { const m = S.snowman; if (m && !m.twig) { m.meltFrom = Clock.now() - MELT_MS * 0.6; m.melt = 0.6; } }; acts.append(ml);
   const vr = el('div', 'dbg-row'); vr.append(el('b', '', T('dbg.visit')));

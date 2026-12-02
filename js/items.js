@@ -20,7 +20,7 @@ const ITEMS = [
   { id: 'temari', cat: 'toy', friend: 'kinako' },
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const CATS = ['food', 'charm', 'toy', 'snack', 'furn', 'outfit'];
+const CATS = ['food', 'charm', 'outfit', 'toy', 'snack', 'furn'];
 // the furniture shop (house plan, stage 5): things for his room (cabin and big house). max = how many you can have of
 // each (the short shelf counts the three that come with the cabin). Wallpapers and floors: the house's own is free.
 const FURN_SHOP = [
