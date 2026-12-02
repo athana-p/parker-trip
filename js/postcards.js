@@ -2539,51 +2539,64 @@ function pcWhiteTempleFront(c, W, H, res) {
   vignette(c, W, H, '120,150,190', 0.45, 1.05);
 }
 
-// ---- Hobbiton, New Zealand: green hills with round doors in them — and one of them is his: his name by the door, his clothes on the line ----
-function hobbitHole(c, cx, cy, r, door, seed) {          // a round door set into the hillside, a stone frame, a little round window
-  pp(c, circ(cx, cy, r + 8), '#a8a090', 0.2);
-  for (let k = 0; k < 14; k++) { const a = Math.PI + k / 13 * Math.PI; pp(c, ell(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6), 7, 5, a), '#b8b0a0', 0.05); }
-  pp(c, circ(cx, cy, r), door, 0.15);
-  clipped(c, circ(cx, cy, r), () => { for (let k = -4; k <= 4; k++) piece(c, rectP(cx + k * r / 4.5 - 1, cy - r, 2, r * 2), shade(door, 0.8), { mul: 0.3 }); });
-  pp(c, circ(cx, cy, r * 0.12), '#e8c060', 0.05);                                                  // the knob, in the middle
-  pp(c, rectP(cx - r - 10, cy + r * 0.7, r * 2 + 20, 8), '#8a7a6a', 0.1);
+// ---- Hobbiton, New Zealand: his own hobbit hole — a grassy hill with a chimney on top, a round green door in a stone frame,
+// round windows with flower boxes, a picket fence and gate, a garden; neighbours' doors on the hills behind, the big tree ----
+function hobbitHole(c, cx, cy, r, door, seed) {          // a neighbour's: a round door in its stone frame, a little fence before it
+  pp(c, circ(cx, cy, r + 7), '#b8ae9c', 0.2); pp(c, circ(cx, cy, r), door, 0.12); pp(c, circ(cx, cy, r * 0.14), '#e8c060', 0.03);
+  pp(c, circ(cx + r * 2, cy - 2, r * 0.45), '#f6f0e2', 0.08); pp(c, circ(cx + r * 2, cy - 2, r * 0.32), '#ffe2a0', 0.03);
+  for (let k = -3; k <= 3; k++) pp(c, rectP(cx + k * r * 0.7 - 1.5, cy + r + 2, 3, r * 0.7), '#e8dcc4', 0.03); pp(c, rectP(cx - r * 2.2, cy + r + 6, r * 4.4, 2.4), '#e8dcc4', 0.03);
+}
+function picketFence(c, x0, x1, by, h, gap) {
+  for (let x = x0; x < x1; x += 16) { if (gap && x > gap[0] && x < gap[1]) continue; pp(c, poly([[x, by], [x, by - h], [x + 5, by - h - 7], [x + 10, by - h], [x + 10, by]]), '#f2ead8', 0.12); }
+  for (const y of [by - h * 0.3, by - h * 0.75]) { if (gap) { pp(c, rectP(x0, y, gap[0] - x0, 5), '#e2d6be', 0.05); pp(c, rectP(gap[1], y, x1 - gap[1], 5), '#e2d6be', 0.05); } else pp(c, rectP(x0, y, x1 - x0, 5), '#e2d6be', 0.05); }
 }
 function pcHobbiton(c, W, H) {
-  skyBands(c, W, ['#78b8e8', '#90c6ec', '#acd6ee', '#cce6ee', '#eaf2e6'], 40, 180, 4800);
-  for (const [x, y, w] of [[180, 90, 200], [620, 70, 240]]) tornPiece(c, ellipsePts(x, y, w / 2, 24, 30), '#fbfbff', { amp: 3, seed: 4800 + x, rimCol: '#ffffff', shadow: 0.05 });
-  strip(c, -20, W + 20, x => 230 - 40 * Math.exp(-(((x - 650) / 200) ** 2)) + 6 * fbm1(x / 80, 2), H, '#8ac06a', { seed: 4801, rimCol: '#b8dc90', shadow: 0.1 });
-  pp(c, slab([650, 196], [652, 130], 8), '#6a4a3a', 0.1); tornPiece(c, ellipsePts(652, 120, 60, 40, 24), '#5f9a4a', { amp: 2, seed: 4802, rim: 0, shadow: 0.12 });   // the big tree on the hill
-  // neighbours' doors along the far hill
-  for (const [x, y, col] of [[140, 270, '#e8c040'], [380, 262, '#c8443a'], [820, 268, '#5a7ac8']]) { hobbitHole(c, x, y, 22, col, x); pp(c, rectP(x - 40, y + 20, 80, 6), '#c8b08a', 0.05); }
-  strip(c, -20, W + 20, x => 300 + 10 * Math.sin(x / 120) + 4 * fbm1(x / 60, 3), H, '#7ab05a', { seed: 4803, rimCol: '#a8d080', shadow: 0.15 });
-  const rf = rng(4804); for (let k = 0; k < 24; k++) flower(c, rf() * W, 310 + rf() * 40, 4 + rf() * 3, ['#f5c04a', '#f6a8c0', '#fbf2e8', '#c86ad0'][k % 4], 4805 + k, false);
-  // his hill: the near one, his green door in it
-  strip(c, -20, W + 20, x => 360 - 70 * Math.exp(-(((x - 460) / 260) ** 2)), H, '#6aa84a', { seed: 4806, rimCol: '#98cc70', shadow: 0.2 });
-  // a gravel path up to his door, a little gate
-  pp(c, poly([[400, 610], [560, 610], [500, 470], [440, 470]]), '#d8c8a8', 0.15);
+  skyBands(c, W, ['#78b8e8', '#90c6ec', '#acd6ee', '#cce6ee', '#eaf2e6'], 40, 170, 4800);
+  for (const [x, y, w] of [[160, 80, 200], [620, 60, 240]]) tornPiece(c, ellipsePts(x, y, w / 2, 22, 30), '#fbfbff', { amp: 3, seed: 4800 + x, rimCol: '#ffffff', shadow: 0.05 });
+  // far hills with the neighbours' doors and hedges, the big party tree
+  strip(c, -20, W + 20, x => 220 - 50 * Math.exp(-(((x - 160) / 170) ** 2)) - 30 * Math.exp(-(((x - 820) / 150) ** 2)) + 4 * fbm1(x / 60, 2), H, '#94c46e', { seed: 4801, rimCol: '#c0e09a', shadow: 0.1 });
+  pp(c, slab([170, 172], [174, 120], 10), '#6a4a3a', 0.1); for (const [dx, dy, r] of [[0, -20, 46], [-30, 0, 32], [30, 2, 34], [6, -50, 30]]) tornPiece(c, ellipsePts(174 + dx, 120 + dy, r, r * 0.8, 22), '#5f9a4a', { amp: 2, seed: 4802 + dx, rim: 0, shadow: 0.12 });
+  for (const [x, y, col] of [[90, 222, '#e8c040'], [300, 236, '#c8443a'], [760, 214, '#5a7ac8']]) hobbitHole(c, x, y, 11, col, x);
+  for (const [x, y] of [[250, 190], [720, 180]]) { pp(c, rectP(x, y - 16, 10, 18), '#9a8a7a', 0.08); }   // their chimneys in the grass
+  strip(c, -20, W + 20, x => 262 + 6 * Math.sin(x / 90) + 3 * fbm1(x / 50, 3), H, '#7ab05a', { seed: 4803, rimCol: '#a8d080', shadow: 0.12 });
+  for (let k = 0; k < 7; k++) tornPiece(c, ellipsePts(40 + k * 140, 266, 34, 12, 18), '#5f9a4a', { amp: 2, seed: 4804 + k, rim: 0, shadow: 0.1 });   // hedges
+  // his hill: a big round grassy mound, a stone chimney on top with a curl of smoke
+  const hill = x => 520 - 330 * Math.sqrt(Math.max(0, 1 - ((x - 470) / 380) ** 2)) + 4 * fbm1(x / 40, 5);
+  strip(c, -20, W + 20, hill, H, '#6aa84a', { seed: 4806, rimCol: '#98cc70', shadow: 0.2 });
+  const rg = rng(4807); for (let k = 0; k < 30; k++) { const x = 150 + rg() * 640; tuft(c, x, hill(x) + 10 + rg() * 20, 10 + rg() * 8, '#5f9a3f', 4808 + k); }
+  pp(c, rectP(600, 160, 24, 40), '#a89a88', 0.15); pp(c, rectP(596, 156, 32, 8), '#8a7c6c', 0.1);
+  for (let k = 0; k < 4; k++) { c.save(); c.globalAlpha = 0.6 - k * 0.12; tornPiece(c, ellipsePts(616 + k * 16, 140 - k * 22, 10 + k * 4, 8 + k * 3, 16), '#f4f4f6', { amp: 1.5, seed: 4809 + k, rim: 0, shadow: 0 }); c.restore(); }
 }
 function pcHobbitonFront(c, W, H, res) {
   pcHobbiton(c, W, H);
-  const dx = 470, dy = 410, r = 74;
-  pp(c, circ(dx, dy, r), '#3a2a22', 0.1);                                                           // the dark hall inside
-  glow(c, dx, dy + 10, 70, '255,210,140', 0.45);
-  pcParker(c, res, BOX_PEEK, 0.9, p => drawPeekB(p, 'happy'), dx + 6, dy + r * 0.72);              // at home: leaning out, paws on his own doorstep
-  // the stone frame, the green door swung open to one side, the step
-  c.save(); c.lineWidth = 16; c.strokeStyle = '#a8a090'; c.beginPath(); c.arc(dx, dy, r + 6, Math.PI * 0.98, Math.PI * 2.02); c.stroke(); c.restore();
-  const door = new Path2D(); door.ellipse(dx - r - 20, dy, 18, r * 0.96, 0, 0, TAU); pp(c, door, '#3f8a4a', 0.2); pp(c, circ(dx - r - 14, dy, 4), '#e8c060', 0.05);
-  pp(c, rectP(dx - r - 6, dy + r * 0.7, r * 2 + 12, 12), '#8a7a6a', 0.15);
-  // his name plate with a paw on it, his mailbox, a round window with a flower box
-  pp(c, rectP(dx + r + 18, dy - 50, 64, 30), '#c89a5a', 0.15); pawPrint(c, dx + r + 36, dy - 36, 0.7, '#6a4a32'); c.fillStyle = '#5a3a2a'; c.font = `600 12px ${FONT}`; c.textAlign = 'left'; c.fillText('Parker', dx + r + 48, dy - 30);
-  pp(c, slab([dx + r + 60, dy + 60], [dx + r + 60, dy + 10], 4), '#6a4a3a', 0.1); pp(c, rectP(dx + r + 44, dy - 4, 34, 22), '#c8443a', 0.15);
-  pp(c, circ(dx - 170, dy - 20, 26), '#a8a090', 0.15); pp(c, circ(dx - 170, dy - 20, 19), '#ffe2a0', 0.05); pp(c, rectP(dx - 200, dy + 6, 60, 12), '#8a5a3a', 0.1);
-  const rf = rng(4810); for (let k = 0; k < 6; k++) flower(c, dx - 194 + k * 10, dy + 4, 5, ['#e2574a', '#f5c04a'][k % 2], 4811 + k, false);
-  // the washing line: his clothes drying
-  c.save(); c.strokeStyle = '#7a6a5a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(640, 470); c.quadraticCurveTo(760, 500, 880, 466); c.stroke(); c.restore();
-  for (const x of [640, 880]) pp(c, slab([x, 470], [x, 600], 4), '#7a5a3a', 0.15);
-  for (const [x, id, k] of [[690, 'happi', 0], [760, 'breton', 1], [830, 'raincoat', 2]]) {      // tiny tops pegged on the line, in his outfits' cloth
-    const y = 484 + (k === 1 ? 6 : 0), top = poly([[x - 22, y], [x + 22, y], [x + 30, y + 12], [x + 20, y + 16], [x + 18, y + 44], [x - 18, y + 44], [x - 20, y + 16], [x - 30, y + 12]]);
-    c.save(); castShadow(c, top, 2, 1, 3, 0.2); clipped(c, top, () => OUTFITS[id].torso(c, { hem: y + 30, band: y + 18, collar: [[x, y], [x, y + 44]], back: null }, top, 'body')); c.restore();
-    for (const px of [x - 12, x + 12]) pp(c, rectP(px - 2, y - 6, 4, 9), '#c8a060', 0.05);
+  const dx = 470, dy = 380, r = 70;
+  // the stone frame round his door, a little timber lintel
+  for (let k = 0; k < 16; k++) { const a = Math.PI * 0.95 + k / 15 * Math.PI * 1.1; pp(c, ell(dx + Math.cos(a) * (r + 12), dy + Math.sin(a) * (r + 12), 13, 9, a), ['#b8ae9c', '#a89e8c', '#c4baa8'][k % 3], 0.1); }
+  pp(c, circ(dx, dy, r), '#3a2a22', 0.1); glow(c, dx, dy + 10, 70, '255,210,140', 0.5);   // the hall inside, warm
+  clipped(c, circ(dx, dy, r - 2), () => pcParker(c, res, BOX_PEEK, 0.66, p => drawPeekB(p, 'happy'), dx, dy + r * 0.86));   // at home, leaning out — kept inside the doorway
+  pp(c, rectP(dx - r - 14, dy + r - 4, r * 2 + 28, 14), '#8a7a6a', 0.15);                           // the doorstep
+  const door = new Path2D(); door.ellipse(dx + r + 18, dy + 2, 16, r * 0.98, 0, 0, TAU); pp(c, door, '#3f8a4a', 0.2);   // the green door, swung open
+  clipped(c, door, () => { for (let k = -3; k <= 3; k++) piece(c, rectP(dx + r + 18 + k * 4.4, dy - r, 1.4, r * 2), '#2f6a3a', { mul: 0.3 }); }); pp(c, circ(dx + r + 14, dy + 2, 4), '#e8c060', 0.05);
+  // round windows with white frames and flower boxes, either side
+  for (const wx of [dx - 175, dx + 190]) {
+    pp(c, circ(wx, dy - 6, 32), '#f6f0e2', 0.15); pp(c, circ(wx, dy - 6, 24), '#ffe2a0', 0.03); glow(c, wx, dy - 6, 30, '255,220,150', 0.5);
+    for (const a of [0, Math.PI / 2]) piece(c, slab([wx - Math.cos(a) * 24, dy - 6 - Math.sin(a) * 24], [wx + Math.cos(a) * 24, dy - 6 + Math.sin(a) * 24], 3), '#f6f0e2', { mul: 0.1 });
+    pp(c, rectP(wx - 34, dy + 26, 68, 12), '#8a5a3a', 0.12); const rf = rng(Math.round(wx)); for (let k = 0; k < 7; k++) flower(c, wx - 28 + k * 9, dy + 24, 5, ['#e2574a', '#f5c04a', '#f6a8c0'][k % 3], Math.round(wx) + k, false);
+  }
+  // the path, the picket fence with its gate open, the garden
+  pp(c, poly([[390, 610], [560, 610], [520, dy + r + 8], [430, dy + r + 8]]), '#d8c8a8', 0.15);
+  picketFence(c, -10, W + 10, 540, 40, [388, 562]);
+  const gate = poly([[562, 540], [612, 556], [612, 520], [562, 500]]); pp(c, gate, '#f2ead8', 0.15); clipped(c, gate, () => { for (let k = 0; k < 4; k++) piece(c, rectP(566 + k * 12, 496, 4, 64), '#e2d6be', { mul: 0.3 }); });
+  pp(c, rectP(574, 470, 70, 30), '#c89a5a', 0.15); pawPrint(c, 590, 484, 0.6, '#6a4a32'); c.fillStyle = '#5a3a2a'; c.font = `600 12px ${FONT}`; c.textAlign = 'left'; c.fillText('Parker', 600, 490);   // his name on the gate
+  const rb = rng(4820); for (let k = 0; k < 26; k++) { const x = k < 13 ? 20 + rb() * 340 : 590 + rb() * 300, y = 560 + rb() * 34; flower(c, x, y, 5 + rb() * 4, ['#e2574a', '#f5c04a', '#f6a8c0', '#c86ad0', '#fbf2e8'][k % 5], 4821 + k, false); }
+  for (const [x, y] of [[90, 590], [140, 596]]) { pp(c, ell(x, y, 16, 11), '#e8903a', 0.15); for (const d of [-8, 0, 8]) piece(c, ell(x + d, y, 3, 10), '#d07a2a', { mul: 0.3 }); pp(c, slab([x, y - 10], [x + 3, y - 16], 2.4), '#5a7a3a', 0.03); }   // pumpkins
+  // the washing line in the garden: his clothes drying
+  c.save(); c.strokeStyle = '#7a6a5a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(700, 430); c.quadraticCurveTo(790, 452, 880, 426); c.stroke(); c.restore();
+  for (const x of [700, 880]) pp(c, slab([x, 430], [x, 540], 4), '#7a5a3a', 0.15);
+  for (const [x, id, k] of [[735, 'happi', 0], [790, 'breton', 1], [845, 'raincoat', 2]]) {
+    const y = 442 + (k === 1 ? 5 : 0), top = poly([[x - 18, y], [x + 18, y], [x + 25, y + 10], [x + 17, y + 13], [x + 15, y + 36], [x - 15, y + 36], [x - 17, y + 13], [x - 25, y + 10]]);
+    c.save(); castShadow(c, top, 2, 1, 3, 0.2); clipped(c, top, () => OUTFITS[id].torso(c, { hem: y + 24, band: y + 15, collar: [[x, y], [x, y + 36]], back: null }, top, 'body')); c.restore();
+    for (const px of [x - 10, x + 10]) pp(c, rectP(px - 2, y - 5, 4, 8), '#c8a060', 0.05);
   }
   vignette(c, W, H, '120,150,120', 0.45, 1.05);
 }
@@ -2609,7 +2622,7 @@ function pcAlishan(c, W, H) {
 function pcAlishanFront(c, W, H, res) {
   pcAlishan(c, W, H);
   // a selfie: his face up close in the corner, eyes brimming, the sunrise glowing on it
-  pcParker(c, res, { w: 230, h: 200, ox: 100, oy: 100 }, 1.85, p => { fp(p, union(limb([40, 90], [84, 6], 26, 22), ell(88, -2, 17, 12)), PK.fur, { sh: 0.16 }); head3q(p, DESIGNS.B.q.G, 'teary'); }, 700, 430);   // a paw up beside his face, holding the camera out of shot
+  pcParker(c, res, BOX_SIT, 1.45, p => drawSitB(p, 'teary', 0.1, { pack: true, headRot: 0.08 }), 690, 680);   // a selfie, half-length: head, chest and harness in the corner, eyes brimming
   glow(c, 600, 380, 240, '255,200,140', 0.25);
   vignette(c, W, H, '120,80,110', 0.42, 1.0);
 }
@@ -2658,18 +2671,37 @@ function pcWaitomoFront(c, W, H, res) {
 }
 
 // ---- ★ Yuanyang rice terraces, Yunnan: water-filled terraces curving down the hills at sunrise, mirroring the sky; he slipped and sat right down in the mud ----
+function terraceHill(c, cx, by, w, h, n, seed, skyCols) {   // a round hill terraced from foot to top, seen from the front: ledge on ledge, each a flat sheet of water
+  // (stacked from the bottom: each higher, smaller ledge covers the back of the one below, so what shows is its front crescent)
+  const r = rng(seed), rxAt = u => w * Math.sqrt(Math.max(0.02, 1 - u * 0.97));
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, rx = rxAt(u), ry = rx * 0.24, cy = by - h * u, wob = x => 2.2 * Math.sin(x / 19 + k * 1.7 + seed) + 1.4 * Math.sin(x / 7 + k);
+    const pts = []; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU, x = cx + Math.cos(a) * rx; pts.push([x, cy + Math.sin(a) * ry + wob(x)]); }
+    const ledge = poly(pts);
+    pp(c, ledge, '#6a7a4a', 0.1);                                                                      // the earth bank (its front shows below the water)
+    const water = poly(pts.map(([x, y]) => [x, y - 4]));
+    piece(c, water, skyCols[Math.floor(r() * skyCols.length)], { mul: 0.25, scr: 0.25 });             // the water, holding the sky
+    clipped(c, water, () => piece(c, ell(cx - rx * 0.3 + r() * rx * 0.6, cy + ry * 0.5, rx * 0.22, 2.2), '#ffffff', { mul: 0, scr: 0.45 }));   // a glint
+    c.save(); c.strokeStyle = 'rgba(150,185,100,0.9)'; c.lineWidth = 1.3; c.beginPath(); pts.slice(0, 33).forEach(([x, y], i) => i ? c.lineTo(x, y - 4) : c.moveTo(x, y - 4)); c.stroke(); c.restore();   // grass on the lip
+  }
+  tornPiece(c, ellipsePts(cx, by - h - 4, w * 0.12, 9, 16), '#4f7a3a', { amp: 2, seed: seed + 9, rim: 0, shadow: 0.1 });   // trees on the top
+}
 function pcYuanyang(c, W, H) {
   skyBands(c, W, ['#5a6aa8', '#a87aa8', '#f0a090', '#f8c098', '#fbe0b0'], 40, 170, 5200);
   glow(c, 260, 150, 200, '255,220,170', 0.6);
-  tornPiece(c, [[-20, 190], [100, 140], [240, 170], [380, 120], [520, 160], [700, 110], [920, 150], [920, 200], [-20, 200]], '#7a6a9a', { amp: 2, seed: 5201, rimCol: '#a88ab0', shadow: 0.06 });
-  // the terraces: curving bands of mirror water edged with green and earth, descending
-  for (let k = 0; k < 9; k++) {
-    const y = 200 + k * 42 + k * k * 1.5, amp = 26 + k * 4, ph = k * 0.7, f = x => y + amp * Math.sin(x / (160 + k * 10) + ph);
-    strip(c, -20, W + 20, f, H, '#6a8a4a', { seed: 5210 + k, rimCol: '#9ab86a', shadow: 0.12, amp: 1.5 });
-    strip(c, -20, W + 20, x => f(x) + 6, H, ['#f8c8a8', '#f0b8b0', '#e8c0c8', '#f6d0b0', '#c8c8e0'][k % 5], { seed: 5220 + k, rimCol: '#fff0e0', shadow: 0.05, amp: 1 });   // the sky in the water
-    if (k % 3 === 1) wavyGlints(c, 200 + k * 60, y + 18, 2, 60, 5230 + k, '#ffffff', '#ffe8d0');
-  }
-  for (const [x, y] of [[700, 210], [760, 214], [140, 260]]) { pp(c, rectP(x, y - 24, 30, 22), '#c8a888', 0.12); pp(c, poly([[x - 6, y - 22], [x + 36, y - 22], [x + 15, y - 46]]), '#8a6a4a', 0.12); }   // mushroom-roofed Hani houses
+  tornPiece(c, [[-20, 190], [100, 140], [240, 170], [380, 120], [520, 160], [700, 110], [920, 150], [920, 220], [-20, 220]], '#7a6a9a', { amp: 2, seed: 5201, rimCol: '#a88ab0', shadow: 0.06 });
+  const sky = ['#f8c8a8', '#f0b8b0', '#e8c0c8', '#f6d0b0', '#d0c8e4', '#fbe0c0', '#c8d4ec'];
+  // the valley floor: terraces too, long and nearly level, one below another
+  const rv = rng(5205);
+  for (let k = 0; k < 16; k++) { const y = 210 + k * 26, f = x => y + 6 * Math.sin(x / 130 + k * 0.9) + 3 * Math.sin(x / 47 + k);
+    strip(c, -20, W + 20, f, H, '#7a8a5a', { seed: 5250 + k, rim: 0, shadow: 0.05, amp: 1 });
+    strip(c, -20, W + 20, x => f(x) + 4, H, sky[Math.floor(rv() * sky.length)], { seed: 5270 + k, rimCol: '#a8b880', shadow: 0, amp: 1, scr: 0.25 }); }
+  // hills terraced all over, far ones first, overlapping so the whole valley is steps of water
+  for (const [cx, by, w, h, n, sd] of [[120, 300, 230, 96, 8, 5210], [440, 290, 240, 110, 9, 5211], [780, 300, 240, 100, 8, 5212]]) terraceHill(c, cx, by, w, h, n, sd, sky);
+  for (const [x, y] of [[420, 186], [460, 182], [780, 205]]) { pp(c, rectP(x, y - 18, 24, 16), '#c8a888', 0.12); pp(c, poly([[x - 6, y - 16], [x + 30, y - 16], [x + 12, y - 36]]), '#8a6a4a', 0.12); }   // mushroom-roofed Hani houses on the tops
+  for (const [cx, by, w, h, n, sd] of [[-20, 420, 340, 150, 11, 5220], [880, 430, 330, 150, 11, 5221]]) terraceHill(c, cx, by, w, h, n, sd, sky);
+  c.save(); c.globalAlpha = 0.55; strip(c, -20, W + 20, x => 330 + 8 * Math.sin(x / 70), 372, '#fbeee8', { seed: 5230, rim: 0, shadow: 0, amp: 3 }); c.restore();   // morning mist in the valley
+  terraceHill(c, 450, 690, 600, 300, 13, 5240, sky);                                                 // the near hill, terraced right down to him
 }
 function pcYuanyangFront(c, W, H, res) {
   pcYuanyang(c, W, H);
