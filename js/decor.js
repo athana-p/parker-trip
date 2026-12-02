@@ -17,6 +17,7 @@ const DECOR = {
   book: { kind: 'small', art: 'furn.book', name: 'book.title' },          // "Parker Sees the World" (comes with his first note)
   sqnest: { kind: 'floor', art: 'furn.sqnest', name: 'decor.sqnest' },    // the visitors' homes (they come when one moves in)
   catbed: { kind: 'floor', art: 'furn.catbed', name: 'decor.catbed' },
+  wardrobe: { kind: 'floor', art: 'furn.wardrobe', name: 'decor.wardrobe' },    // his wardrobe: comes with the first outfit you buy (dress-up)
   // the furniture shop (stage 5). flat: lies on the floor (other things may stand on it); top: how high its surf is
   rug: { kind: 'floor', art: 'furn.rug', name: 'decor.rug', flat: true, rows: [1, 2, 0] },
   cushion: { kind: 'floor', art: 'furn.cushion', name: 'decor.cushion', rows: [1, 2, 0] },
@@ -119,7 +120,7 @@ function decorDefault(lv) {
   for (const id of SHOP_FURN) for (let n = placedCount(id); n < (S.furn[id] || 0); n++) { const r = autoPlaceFurn(id); if (!r) break; if (id === 'frame' && cards.length) r.pc = cards.shift(); }   // what you bought finds a spot
   for (const s of S.shelf) { S.decor.seen[s.id] = true; autoPlaceSmall('sv:' + s.id); }
   if (S.furn.book) { S.decor.seen.book = true; autoPlaceBook(); }
-  for (const id of ['sqnest', 'catbed']) if (S.furn[id]) { S.decor.seen[id] = true; autoPlaceFloor(id); }
+  for (const id of ['sqnest', 'catbed', 'wardrobe']) if (S.furn[id]) { S.decor.seen[id] = true; autoPlaceFloor(id); }
 }
 // a small thing goes on the first free spot: shelves (top to bottom, left to right), sills, then the back of the floor
 function autoPlaceSmall(id, prefer) {
@@ -165,7 +166,7 @@ function decorEnsure() {
   for (const kind of ['wall', 'floor', 'small']) for (const r of decorItems().filter(o => decorDef(o.id).kind === kind)) if (!S.decor.items.includes(r)) continue; else if (!decorValid(r, g, R)) { decorRemove(r); back++; }
   for (const s of S.shelf) if (!S.decor.seen[s.id]) { S.decor.seen[s.id] = true; if (!placedCount('sv:' + s.id)) markFresh(autoPlaceSmall('sv:' + s.id)); }   // new souvenirs set themselves out
   if (S.furn.book && !S.decor.seen.book) { S.decor.seen.book = true; if (!placedCount('book')) markFresh(autoPlaceBook()); }                      // so does his book
-  for (const id of ['sqnest', 'catbed']) if (S.furn[id] && !S.decor.seen[id]) { S.decor.seen[id] = true; if (!placedCount(id)) markFresh(autoPlaceFloor(id)); }   // and a visitor's new home
+  for (const id of ['sqnest', 'catbed', 'wardrobe']) if (S.furn[id] && !S.decor.seen[id]) { S.decor.seen[id] = true; if (!placedCount(id)) markFresh(autoPlaceFloor(id)); }   // and a visitor's new home, his wardrobe
   if (back) toastText(T('decor.back'), 3500);
   writeSave(S);
 }

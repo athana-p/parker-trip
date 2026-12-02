@@ -42,9 +42,9 @@ function closePanel() {
 }
 function renderPanel() {
   const body = $('panelBody'); body.innerHTML = '';
-  const titles = { shop: 'ui.shop', pack: 'ui.pack', mail: 'ui.mail', shelf: 'ui.shelf', album: 'ui.album', settings: 'ui.settings', gifts: 'ui.gifts', frame: 'frame.title' };
+  const titles = { shop: 'ui.shop', pack: 'ui.pack', mail: 'ui.mail', shelf: 'ui.shelf', album: 'ui.album', settings: 'ui.settings', gifts: 'ui.gifts', frame: 'frame.title', wardrobe: 'ui.wardrobe' };
   $('panelTitle').textContent = T(titles[UI.panel]);
-  ({ shop: renderShop, pack: renderPack, mail: renderMail, shelf: renderShelf, album: renderAlbum, settings: renderSettings, gifts: renderGifts, frame: renderFramePick })[UI.panel](body);
+  ({ shop: renderShop, pack: renderPack, mail: renderMail, shelf: renderShelf, album: renderAlbum, settings: renderSettings, gifts: renderGifts, frame: renderFramePick, wardrobe: renderWardrobe })[UI.panel](body);
 }
 function refreshCoins() { shown = S.dandelions; updateHUD(false); }
 
@@ -53,6 +53,7 @@ function renderShop(body) {
   for (const c of CATS) { const b = el('button', 'tab' + (UI.cat === c ? ' on' : ''), T('ui.cat.' + c)); b.onclick = () => { UI.cat = c; renderPanel(); }; tabs.append(b); }
   body.append(tabs);
   if (UI.cat === 'furn') return renderFurnShop(body);
+  if (UI.cat === 'outfit') return renderOutfitShop(body);
   const list = el('div', 'items');
   for (const it of ITEMS.filter(i => i.cat === UI.cat && !i.friend)) {
     const row = el('div', 'item'), owned = it.cat === 'toy' && S.toys.includes(it.id), have = S.inv[it.id] || 0;
@@ -133,6 +134,7 @@ function renderFramePick(body) {
   const next = () => { const j = jobs.shift(); if (j) { j(); setTimeout(next, 16); } }; setTimeout(next, 30);
 }
 function renderPack(body) {
+  packTabs(body);
   if (S.trip) { body.append(el('p', 'note', T('ui.pack.away'))); renderSnacks(body); return; }
   const slots = el('div', 'slots');
   for (const slot of ['food', 'charm']) {
@@ -150,6 +152,51 @@ function renderPack(body) {
   if (!inv.length) { body.append(el('p', 'note', T('ui.inv.none'))); return; }
   const grid = el('div', 'inv');
   for (const it of inv) { const b = el('button', 'inv-item'); b.append(itemIcon(it.id, 46), el('div', 'inv-name', T('item.' + it.id)), el('div', 'inv-count', '×' + S.inv[it.id])); b.onclick = () => { packItem(it.id); renderPanel(); }; grid.append(b); }
+  body.append(grid);
+}
+// ---- dress-up: his clothes in the shop, his wardrobe ----
+// the clothes in the shop: locked ones are grey paper with how to get them; bought ones say they're in his wardrobe
+function renderOutfitShop(body) {
+  body.append(el('p', 'note', T('fit.shop.note')));
+  const list = el('div', 'items');
+  for (const o of OUTFIT_SHOP) {
+    const own = outfitOwned(o.id), open = outfitOpen(o.id), row = el('div', 'item' + (open ? '' : ' soft')), txt = el('div', 'item-text');
+    txt.append(el('div', 'item-name', open || own ? T('fit.' + o.id) + (o.rare ? ' ★' : '') : '？？？'), el('div', 'item-desc', open || own ? T('fit.' + o.id + '.d') : outfitLockText(o.id)));
+    const ico = outfitIcon(o.id, 56, !open && !own); ico.className = 'furn-ico';
+    const right = el('div', 'item-buy');
+    if (own) right.append(el('div', 'item-note', T('fit.inWardrobe')));
+    else if (open) {
+      const pr = el('span', 'price'); pr.append(coinMini(), document.createTextNode(o.price));
+      const b = el('button', 'pill btn buy', T('ui.buy')); if (S.dandelions < o.price) b.classList.add('poor');
+      b.onclick = () => { if (S.dandelions < o.price) { showToast('ui.notEnough', 2000); return; } const msg = buyOutfit(o.id); if (!msg) return; refreshCoins(); SFX.paper(2); toastText(msg, 4200); renderPanel(); };
+      right.append(pr, b);
+    } else { const pr = el('span', 'price'); pr.append(coinMini(), document.createTextNode(o.price)); right.append(pr); }
+    row.append(ico, txt, right); list.append(row);
+  }
+  body.append(list);
+}
+// the backpack and the wardrobe share the same panel: two tabs at the top (once he has a wardrobe)
+function packTabs(body) {
+  if (!S.furn || !S.furn.wardrobe) return;
+  const tabs = el('div', 'tabs');
+  for (const [k, panel] of [['ui.pack', 'pack'], ['ui.wardrobe', 'wardrobe']]) { const b = el('button', 'tab' + (UI.panel === panel ? ' on' : ''), T(k)); b.onclick = () => { if (UI.panel !== panel) { UI.panel = panel; SFX.paper(1); renderPanel(); } }; tabs.append(b); }
+  body.append(tabs);
+}
+// his wardrobe: him in what he has on, then everything he owns (and "nothing") — tap one to put it on
+function renderWardrobe(body) {
+  packTabs(body);
+  const on = S.wardrobe.on || null, prev = el('div', 'fit-preview');
+  prev.append(outfitIcon(on, 150), el('div', 'fit-now', on ? T('wardrobe.wearing', LANG, { name: T('fit.' + on) }) : T('wardrobe.plain')));
+  body.append(prev);
+  if (S.trip) { body.append(el('p', 'note center', T('wardrobe.away'))); return; }
+  if (!S.wardrobe.owned.length) { body.append(el('p', 'note center', T('wardrobe.empty'))); return; }
+  body.append(el('p', 'note center', T('wardrobe.note')));
+  const grid = el('div', 'fit-grid');
+  for (const id of [null, ...OUTFIT_SHOP.map(o => o.id).filter(outfitOwned)]) {
+    const b = el('button', 'fit-cell' + (on === id ? ' on' : '')); b.append(outfitIcon(id, 64), el('span', '', id ? T('fit.' + id) : T('wardrobe.none')));
+    b.onclick = () => { if (setOutfit(id)) renderPanel(); };
+    grid.append(b);
+  }
   body.append(grid);
 }
 // snacks for the little visitors: tap one to put it out in the yard (one dish each at a time)
@@ -478,6 +525,7 @@ function buildDebug(force) {
   const rr = el('div', 'dbg-row'); rr.append(el('b', '', T('dbg.room')));     // Parker in his room (stage 6)
   const inRoom = fn => () => { if (!ROOMV.on || !P.inRoom || !P.present) return toastText(T('dbg.roomNeed'), 2200); P.onBed = false; if (fn() === false) toastText(T('dbg.roomNone'), 2200); };
   for (const [k, fn] of [['dbg.sill', () => lookOut()], ['dbg.roll', () => rugRoll()], ['dbg.cushion', () => { const c = decorItems().find(r => r.id === 'cushion'); if (!c) return false; roomBed('nap', c); }], ['dbg.fresh', () => { const it = decorItems().filter(r => SHOP_FURN.includes(r.id) || isSmall(r.id)).pop(); if (!it) return false; markFresh(it); pickNext(); }]]) { const b = el('button', 'dbg-b', T(k)); b.onclick = inRoom(fn); rr.append(b); }
+  const fa2 = el('button', 'dbg-b', T('dbg.allFits')); fa2.onclick = () => { for (const o of OUTFIT_SHOP) { if (o.been) S.been[o.been] = S.been[o.been] || Clock.now(); if (!outfitOwned(o.id)) S.wardrobe.owned.push(o.id); } if (!S.furn.wardrobe) { S.furn.wardrobe = 1; furnBought('wardrobe'); } writeSave(S); if (UI.panel) renderPanel(); }; rr.append(fa2);   // dress-up: every outfit, and the wardrobe
   const ml = el('button', 'dbg-b', T('dbg.melt')); ml.onclick = () => { const m = S.snowman; if (m && !m.twig) { m.meltFrom = Clock.now() - MELT_MS * 0.6; m.melt = 0.6; } }; acts.append(ml);
   const vr = el('div', 'dbg-row'); vr.append(el('b', '', T('dbg.visit')));
   for (const v of ['sparrow', 'cat', 'squirrel']) { const b = el('button', 'dbg-b', T('vis.' + v)); b.onclick = () => { VIS.on = false; startVisit(v, true); }; vr.append(b); }

@@ -408,6 +408,7 @@ function roomTap(x, y) {
   const free = P.present && P.inRoom && !/sleep|nap|stir|sill|roll/.test(P.mode);
   if ((r.id === 'bed' || r.id === 'cushion') && free) { if (r.id === 'cushion') { ROOMV.wiggle = { uid: r.uid, t0: TT }; SFX.pop(); } return roomBed('lie', r); }     // his bed, a cushion: he comes and lies down
   if (r.id === 'rug' && free) { ROOMV.wiggle = { uid: r.uid, t0: TT }; SFX.pop(); return void rugRoll(rugSpot(r)); }      // a rug: he comes and rolls on it (if there's room on it)
+  if (r.id === 'wardrobe') { ROOMV.wiggle = { uid: r.uid, t0: TT }; SFX.paper(2); return openWardrobe(); }        // his wardrobe: dress him
   if (r.id === 'frame') { if (!r.pc) return framePick(r); ROOMV.wiggle = { uid: r.uid, t0: TT }; SFX.pop(); toastText(frameCardName(r.pc), 2200); return; }   // a postcard frame: its card's name (empty: choose one)
   if (SHOP_FURN.includes(r.id)) { ROOMV.wiggle = { uid: r.uid, t0: TT }; SFX.pop(); }                                  // the other furniture: a little wobble
 }

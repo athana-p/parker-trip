@@ -123,6 +123,21 @@ ART.def('furn.cushion', { group: 'furn', box: { w: 84, h: 30, ox: 42, oy: 28 }, 
 ART.def('furn.plant', { group: 'furn', box: { w: 96, h: 116, ox: 48, oy: 108 }, stick: false, draw: c => drawPlant(c), note: 'a monstera in a terracotta pot' });
 ART.def('furn.floorlamp', { group: 'furn', box: { w: 52, h: 152, ox: 26, oy: 148 }, stick: false, draw: c => drawFloorLamp(c), note: 'a standing lamp (glows at night)' });
 ART.def('furn.lowtable', { group: 'furn', box: { w: 96, h: 40, ox: 48, oy: 36 }, stick: false, draw: c => drawLowTable(c), note: 'a low table; its top (33 up) takes small things' });
+// his wardrobe (dress-up): a little painted wooden cupboard, two doors with a paw cut into each, a crest with a heart, little feet
+function drawWardrobe(c) {
+  for (const x of [-26, 22]) pp(c, rectP(x, -8, 6, 8), '#7a4a2a', 0.15);
+  pp(c, rectP(-34, -126, 68, 118), '#c98b55', 0.25);
+  for (const d of [-1, 1]) {
+    const x = d < 0 ? -30 : 1; pp(c, rectP(x, -116, 29, 100), '#e0a868', 0.12); piece(c, rectP(x + 4, -110, 21, 88), '#d49a5a', { mul: 0.3 });
+    c.save(); c.globalAlpha = 0.85; pawPrint(c, x + 14.5, -78, 0.55, '#a8703f'); c.restore();
+    fp(c, circ(d < 0 ? -3 : 3, -66, 2.6), '#f5c04a', { sh: 0.12 });
+  }
+  pp(c, rectP(-38, -132, 76, 8), '#a8703f', 0.2);
+  pp(c, poly([[-30, -132], [-18, -142], [18, -142], [30, -132]]), '#c98b55', 0.15);
+  const h = new Path2D(); h.moveTo(0, -133); h.bezierCurveTo(-9, -139, -6, -147, 0, -143); h.bezierCurveTo(6, -147, 9, -139, 0, -133); piece(c, h, '#e2574a', { mul: 0.3 });
+  pp(c, rectP(-36, -14, 72, 6), '#a8703f', 0.15);
+}
+ART.def('furn.wardrobe', { group: 'furn', box: { w: 84, h: 154, ox: 42, oy: 148 }, stick: false, draw: c => drawWardrobe(c), note: 'his wardrobe (comes with the first outfit); tap it to dress him' });
 ART.def('furn.bookcase', { group: 'furn', box: { w: 72, h: 120, ox: 36, oy: 114 }, stick: false, draw: c => drawBookcase(c), note: 'a bookcase; its top (112 up) takes small things' });
 ART.def('furn.clock', { group: 'furn', box: { w: 48, h: 52, ox: 24, oy: 6 }, stick: false, draw: c => drawClock(c), note: 'a wall clock (hands drawn live: live.clockHands); origin = its nail' });
 ART.def('live.clockHands', { kind: 'live', group: 'furn', note: '(ctx, x, y, scale, Date): the clock\'s hands at the real time; x, y = the middle of its face', draw: drawClockHands });

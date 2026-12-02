@@ -145,6 +145,7 @@ function head3q(c, G, expr) {
 }
 // a dab of snow on his nose (stage 3): the sprite builder switches it on for drawings whose key ends in |sn
 let HEAD_SNOW = false;
+let WEAR = null;                 // the outfit he's being drawn in (set by ART.sprite from a key ending in '|@id'; js/outfits.js)
 function noseSnow(c, x, y, rx, ry) {
   const m = union(ell(x, y - ry * 0.95, rx * 1.15, ry * 0.7), circ(x - rx * 0.35, y - ry * 1.45, rx * 0.55), circ(x + rx * 0.45, y - ry * 1.35, rx * 0.5));
   fp(c, m, '#dfe9f6', { sh: 0.45, mul: 0.2 });                       // cool shadowed underside so it reads on white fur
@@ -355,7 +356,8 @@ function drawStandB(c, P) {
   legB(c, [30, -44], L.ff.a, 36, L.ff.lift, 22, 20, PK.furS);
   legB(c, [-54, -44], L.hf.a, 36, L.hf.lift, 24, 20, PK.furS);
   c.save(); c.translate(...D.tailBase); c.rotate(P.wag); c.translate(-D.tailBase[0], -D.tailBase[1]); tailBase(c, ...D.tail, D.tailBase); c.restore();
-  const body = bodyBlob(c, D);
+  const body = bodyBlob(c, D), fit = P.outfit !== undefined ? P.outfit : WEAR;
+  if (fit) wearTorso(c, fit, 'stand', body);                                   // his clothes (js/outfits.js), under the harness
   clipped(c, body, () => girth(c, [16, -104], [20, -22], 10));
   band(c, [50, -100], [18, -100], 8, PK.hNavy, { sh: 0.14 }); stitchX(c, 36, -100, 3);
   ring(c, 16, -104, 4);
@@ -363,13 +365,15 @@ function drawStandB(c, P) {
   legB(c, [-40, -48], L.hn.a, 40, L.hn.lift, 30, 22, PK.fur);
   tailAt(c, D, P.wag);
   fp(c, ell(...D.chest), PK.fur, { sh: 0.12 });
+  if (fit) { wearTorso(c, fit, 'stand', ell(...D.chest), 'chest'); wearSleeve(c, fit, 'stand', L.fn.a); }
   band(c, [58, -124], [74, -84], 10, PK.hYellow);       // neck loop, his right side (mostly hidden under the big head — on purpose)
   ring(c, 75, -82, 3.5);
+  if (fit) wearNeck(c, fit, 'stand');
   if (P.pack) backpack(c, 4, -112, -0.04);
   const H = P.head, hx = D.head[0] + H.dx, hy = D.head[1] + H.dy;
   c.save(); c.translate(hx, hy); c.rotate(H.rot);
-  if (H.view === 'side') headSide(c, D.G, P.expr);
-  else { const k = 0.9; c.scale(H.view === 'back' ? -k : k, k); head3q(c, DESIGNS.B.q.G, P.expr); }
+  if (H.view === 'side') { headSide(c, D.G, P.expr); if (fit) wearHead(c, fit, 'side'); }
+  else { const k = 0.9; c.scale(H.view === 'back' ? -k : k, k); head3q(c, DESIGNS.B.q.G, P.expr); if (fit) wearHead(c, fit, 'q'); }
   c.restore();
   c.restore();
 }
@@ -391,24 +395,29 @@ function drawSitB(c, expr = 'calm', wag = 0, o = {}) {
   // tail puff peeking out behind the rump
   c.save(); c.translate(-30, -40); c.rotate(wag); c.translate(30, 40); tail(c, -50, -62, 25); c.restore();
   fp(c, union(limb([22, -84], [26, -9], 22, 20), ell(30, -8, 11, 6.5)), PK.furS, { sh: 0.14 });   // far front leg
-  const body = union(circ(-20, -40, 40), ell(-2, -72, 40, 56, 0.35), circ(22, -104, 32));
+  const body = union(circ(-20, -40, 40), ell(-2, -72, 40, 56, 0.35), circ(22, -104, 32)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
+  if (fit) wearTorso(c, fit, 'sit', body);                                     // his clothes (js/outfits.js), under the harness
   clipped(c, body, () => {
-    c.save(); c.globalAlpha = 0.5; piece(c, ell(-34, -86, 12, 40, 0.35), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.5; piece(c, ell(-34, -86, 12, 40, 0.35), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore(); }
     girth(c, [-36, -98], [42, -66], 10, 0.32);
   });
   clipped(c, body, () => { band(c, [10, -124], [-26, -94], 8, PK.hNavy, { sh: 0.14 }); stitchX(c, -8, -109, 3, 0.7); });
   fp(c, ell(-14, -30, 34, 27, -0.15), PK.fur, { sh: 0.18 });                   // folded hind leg
   fp(c, ell(20, -7, 17, 8), PK.fur, { sh: 0.14 });                             // hind paw, poking forward
   fp(c, ell(40, -100, 24, 30), PK.fur, { sh: 0.12 });                          // chest ruff
+  if (fit) wearTorso(c, fit, 'sit', ell(40, -100, 24, 30), 'chest');
   band(c, [46, -104], [44, -64], 9, PK.hBlue);                                  // light-blue chest strap
   fp(c, union(limb([36, -86], [42, -9], 24, 22), ell(46, -8, 13, 7.5)), PK.fur, { sh: 0.14 }); // near front leg
+  if (fit) wearSleeve(c, fit, 'sit');
   // neck loop under the chin: yellow (his right) → ring → green (his left)
   const p = new Path2D(); p.moveTo(-4, -118); p.quadraticCurveTo(30, -100, 70, -116); p.lineTo(70, -106); p.quadraticCurveTo(30, -88, -4, -108); p.closePath();
   clipped(c, union(body, ell(40, -100, 24, 30)), () => twoTone(c, p, 46, PK.hYellow, PK.hGreen)); ring(c, 46, -101, 3.5);
+  if (fit) wearNeck(c, fit, 'sit');
   if (o.pack) backpack(c, -26, -96, 0.5);
   if (scarfLater) scarfSide(c);
   c.save(); c.translate(34, -166 + (o.headDy || 0)); c.rotate(o.headRot || 0); c.scale(0.9, 0.9); head3q(c, DESIGNS.B.q.G, expr);
+  if (fit) wearHead(c, fit, 'q');
   if (o.hat) o.hat(c);                                                          // something worn on his head, drawn in head space so it sits on it
   if (o.mouth) { c.translate(30, 52); c.rotate(0.2); drawItem(c, o.mouth, o.mouth === 'simit' ? 0.85 : o.mouth === 'bouquet' ? 1.6 : 1.05); }        // a toy held in his mouth
   c.restore();
@@ -421,19 +430,21 @@ function drawLieB(c, expr = 'sleepy', o = {}) {
   const br = o.breath || 0;                                   // 0..1: chest rise while sleeping
   tail(c, -64, -30, 23);
   fp(c, union(limb([34, -22], [86, -9], 18, 16), ell(90, -8, 11, 6)), PK.furS, { sh: 0.14 });
-  const body = union(ell(-6, -34 - br, 64, 32 + br), circ(-40, -36, 32), circ(30, -36 - br * 0.6, 32 + br * 0.6));
+  const body = union(ell(-6, -34 - br, 64, 32 + br), circ(-40, -36, 32), circ(30, -36 - br * 0.6, 32 + br * 0.6)), fit = o.outfit !== undefined ? o.outfit : WEAR;
   fp(c, body, PK.fur, { sh: 0.16 });
+  if (fit) wearTorso(c, fit, 'lie', body);                                     // his clothes (js/outfits.js), under the harness
   clipped(c, body, () => {
     c.save(); c.globalAlpha = 0.85; piece(c, ell(0, -4, 70, 10), PK.furS, { mul: 0.5, scr: 0.1 }); c.restore();
-    c.save(); c.globalAlpha = 0.5; piece(c, ell(-14, -66, 56, 10), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore();
+    if (!fit) { c.save(); c.globalAlpha = 0.5; piece(c, ell(-14, -66, 56, 10), PK.cream, { mul: 0.4, scr: 0.1 }); c.restore(); }
     girth(c, [6, -72 - br], [10, -2], 10);
     band(c, [40, -68 - br], [8, -70 - br], 8, PK.hNavy, { sh: 0.14 });
   });
   fp(c, ell(-30, -22, 30, 20, -0.1), PK.fur, { sh: 0.18 });                  // folded hind leg
   fp(c, ell(-2, -7, 15, 7), PK.fur, { sh: 0.14 });
   fp(c, union(limb([40, -20], [94, -7], 20, 18), ell(98, -7, 12, 7)), PK.fur, { sh: 0.14 });
+  if (fit) { wearSleeve(c, fit, 'lie'); wearNeck(c, fit, 'lie'); }
   if (o.bone) { c.save(); c.translate(116, -12); c.rotate(-0.2); drawItem(c, 'bone', 0.6); c.restore(); }
-  c.save(); c.translate(84, -58 - br * 0.5); c.rotate(o.headRot ?? 0.06); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, expr); c.restore();
+  c.save(); c.translate(84, -58 - br * 0.5); c.rotate(o.headRot ?? 0.06); c.scale(0.86, 0.86); head3q(c, DESIGNS.B.q.G, expr); if (fit) wearHead(c, fit, 'q'); c.restore();
 }
 const BOX_LIE = { w: 280, h: 170, ox: 110, oy: 150 };
 // asleep inside his doghouse: just his face, resting on two front paws, in the dark doorway (origin = middle of the door sill).

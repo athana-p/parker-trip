@@ -515,6 +515,7 @@ function parkerDrawing() {
     case 'hop': { const u = clamp((TT - P.t0) / 0.6); lift = 16 * Math.sin(Math.PI * u); key = 'parker.sit|happy|0.1|0'; break; }
     default: key = `parker.sit|${open}|0|0`;
   }
+  const fit = S.wardrobe && S.wardrobe.on; if (fit && OUTFIT_POSES.test(key)) key += '|@' + fit;           // dressed (js/outfits.js)
   if (P.noseSnowUntil > TT && !/^parker\.(shake|belly)/.test(key)) key += '|sn';
   return { key, sx, lift };
 }

@@ -20,13 +20,21 @@ const ITEMS = [
   { id: 'temari', cat: 'toy', friend: 'kinako' },
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const CATS = ['food', 'charm', 'toy', 'snack', 'furn'];
+const CATS = ['food', 'charm', 'toy', 'snack', 'furn', 'outfit'];
 // the furniture shop (house plan, stage 5): things for his room (cabin and big house). max = how many you can have of
 // each (the short shelf counts the three that come with the cabin). Wallpapers and floors: the house's own is free.
 const FURN_SHOP = [
   { id: 'rug', price: 20, max: 2 }, { id: 'cushion', price: 16, max: 3 }, { id: 'plant', price: 14, max: 4 },
   { id: 'floorlamp', price: 26, max: 2 }, { id: 'lowtable', price: 24, max: 2 }, { id: 'bookcase', price: 36, max: 2 },
   { id: 'clock', price: 20, max: 1 }, { id: 'tapestry', price: 18, max: 2 }, { id: 'shelfS', price: 16, max: 8 }, { id: 'frame', price: 10, max: 12 },
+];
+// his clothes (dress-up, js/outfits.js): the first six can be bought once he has been to that place; the six regional ones
+// once the card that shows him wearing it has come home (cards from the 2026-12 places). ★ ones cost more.
+const OUTFIT_SHOP = [
+  { id: 'happi', price: 40, been: 'fushimi' }, { id: 'thai', price: 40, been: 'chiangmai' }, { id: 'breton', price: 40, been: 'paris' },
+  { id: 'sweater', price: 40, been: 'swiss' }, { id: 'pharaoh', price: 40, been: 'egypt' }, { id: 'penguin', price: 80, been: 'antarctica', rare: true },
+  { id: 'flower', price: 40, cards: ['sunmoonlake', 'shifen'] }, { id: 'hanten', price: 80, cards: ['shirakawa'], rare: true }, { id: 'songkran', price: 40, cards: ['ayutthaya'] },
+  { id: 'raincoat', price: 40, cards: ['milford'] }, { id: 'tiedye', price: 40, cards: ['erhai', 'lijiang'] }, { id: 'bluecloth', price: 40, cards: ['wuzhen'] },
 ];
 const LOOKS = { wall: ['base', 'stripe', 'gingham', 'paw'], floor: ['base', 'herring', 'checker', 'terra'], price: 18 };
 

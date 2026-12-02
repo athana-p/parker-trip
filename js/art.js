@@ -11,7 +11,8 @@
 //   kind 'paint'   drawn straight onto a canvas (icons, panels):             ART.paint('ui.icon.shop', c)
 // Any entry can also be painted straight onto a canvas with ART.paint(id, c, …args) (icons in the panels do this).
 //
-// A sprite key is the id, then its arguments: 'parker.sit|calm|0|0'. Ending a key in '|sn' puts a dab of snow on his nose.
+// A sprite key is the id, then its arguments: 'parker.sit|calm|0|0'. Ending a key in '|sn' puts a dab of snow on his nose;
+// '|@happi' (before any '|sn') dresses him in an outfit (js/outfits.js).
 const ART = {
   list: {},                 // id → { id, kind, box, k, stick, draw, group, note }
   images: {},               // sprite key → a ready-made picture that takes the place of the drawing (see useImage)
@@ -33,9 +34,11 @@ const ART = {
   sprite(key) {
     let s = this.cache.get(key);
     if (!s) {
-      const sn = key.endsWith('|sn'), a = (sn ? key.slice(0, -3) : key).split('|'), e = this.get(a[0]);
+      const sn = key.endsWith('|sn'); let base = sn ? key.slice(0, -3) : key, wear = null;
+      const w = /\|@(\w+)$/.exec(base); if (w) { wear = w[1]; base = base.slice(0, w.index); }
+      const a = base.split('|'), e = this.get(a[0]);
       if (this.images[key]) s = this.fromImage(e, this.images[key]);
-      else { HEAD_SNOW = sn; try { s = this.make(c => e.draw(c, a.slice(1)), e.box, e.k, e.stick); } finally { HEAD_SNOW = false; } }
+      else { HEAD_SNOW = sn; WEAR = wear; try { s = this.make(c => e.draw(c, a.slice(1)), e.box, e.k, e.stick); } finally { HEAD_SNOW = false; WEAR = null; } }
       this.cache.set(key, s); if (this.cache.size > this.CACHE_MAX) this.cache.delete(this.cache.keys().next().value);
     }
     return s;
