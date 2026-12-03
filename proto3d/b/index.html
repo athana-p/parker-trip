@@ -7,7 +7,7 @@
 <style>
   :root { --ink: #5b3f37; --paper: #fffaf0; --edge: #ffffff; --sky: #b9c2e6; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sky); }
-  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { transition: background 0.8s; font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   /* the view is one phone screen (390 × 844 CSS px), scaled to fit; the yard behind it is two screens wide and pans */
   #stage { position: absolute; left: 50%; bottom: 0; width: 390px; height: 844px; transform-origin: 50% 100%; overflow: hidden; touch-action: none; }
   #far, #world { position: absolute; left: 0; top: 0; width: 780px; height: 844px; will-change: transform; }
@@ -31,22 +31,33 @@
   @keyframes bump { 40% { transform: scale(1.15); } }
   #mute { width: 44px; height: 40px; justify-content: center; padding: 0; }
   #back { position: fixed; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: 12px; color: var(--ink); background: rgba(255, 250, 240, 0.8); border-radius: 999px; padding: 4px 10px; text-decoration: none; z-index: 5; }
-  #hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font-size: 13px; background: rgba(255, 250, 240, 0.85); border-radius: 999px; padding: 7px 16px; white-space: nowrap; z-index: 5; transition: opacity 0.6s; }
+  #hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); font-size: 13px; background: rgba(255, 250, 240, 0.85); border-radius: 999px; padding: 7px 16px; white-space: nowrap; z-index: 5; transition: opacity 0.6s; }
   .fly { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #ffe27a 0 35%, #f6c23c 36%); pointer-events: none; z-index: 6; transition: left 0.7s cubic-bezier(.5,0,.8,.6), top 0.7s cubic-bezier(.2,.6,.4,1), transform 0.7s; }
   .heart { position: absolute; font-size: 22px; pointer-events: none; animation: up 1.3s forwards; z-index: 2000; }
   @keyframes up { to { transform: translateY(-60px) scale(1.2); opacity: 0; } }
+  #tint { position: absolute; inset: 0; pointer-events: none; background: rgb(96, 112, 140); mix-blend-mode: multiply; opacity: 0; transition: opacity 0.8s; }
+  #glows { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.8s; }
+  #ctrl { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; z-index: 5; }
+  .row { display: flex; gap: 4px; pointer-events: auto; background: rgba(255, 250, 240, 0.78); border-radius: 999px; padding: 4px; box-shadow: 0 4px 14px rgba(60, 30, 40, 0.14); }
+  .row button { font: inherit; font-size: 14px; color: var(--ink); background: transparent; border: 0; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+  .row button.on { background: #fff; box-shadow: 0 2px 0 rgba(140, 100, 90, 0.18); font-weight: 600; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; background: var(--sky); z-index: 9; transition: opacity 0.5s; }
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="far"><img id="farImg" alt=""></div>
-  <div id="world"><img id="nearImg" alt=""><img id="pk" alt=""></div>
+  <div id="world"><img id="nearImg" alt=""><div id="glows"></div><img id="pk" alt=""></div>
+  <div id="tint"></div>
   <canvas id="fx" width="780" height="1688"></canvas>
 </div>
 <div id="hud"><div id="coins" class="pill" role="status"><i></i><span id="count">0</span></div><button id="mute" class="pill" aria-label="声音">🔊</button></div>
 <a id="back" href="../../">← 回到现在的游戏</a>
-<div id="hint">3D 样张 · 点点帕克和蒲公英，左右滑动看看院子</div>
+<div id="hint">换换时间和天气 · 点点帕克和蒲公英 · 左右滑动</div>
+<div id="ctrl">
+  <div class="row" id="tods"><button data-v="morning">早上</button><button data-v="day">白天</button><button data-v="dusk">傍晚</button><button data-v="night">夜晚</button></div>
+  <div class="row" id="wxs"><button data-v="sunny">晴天</button><button data-v="rain">下雨</button><button data-v="snow">下雪</button></div>
+</div>
 <div id="loading">正在把院子铺好…</div>
 <script src="../../js/music.js"></script>
 <script src="../../js/audio.js"></script>
@@ -73,13 +84,43 @@
 
   // ---- pictures ----
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(i); i.src = src; });
-  const names = Object.keys(meta.pk.frames), IM = {};
-  await Promise.all([load('img/yard_far.webp').then(i => IM.far = i), load('img/yard_near.webp').then(i => IM.near = i), load('img/dandy.webp').then(i => IM.dandy = i),
-    ...names.map(n => load(`img/pk_${n}.webp`).then(i => IM[n] = i))]);
-  $('farImg').src = IM.far.src; $('nearImg').src = IM.near.src; $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 600);
+  const names = Object.keys(meta.pk.frames), IM = { pk: {} }, PKSET = {};
+  const todNow = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? 'morning' : h < 16 ? 'day' : h < 19 ? 'dusk' : 'night'; };
+  const STATE = { tod: todNow(), wx: 'snow' }, season = () => STATE.wx === 'snow' ? 'winter' : 'spring';
+  const SKYCOL = { morning: '#cfe0ee', day: '#a8d0f0', dusk: '#b9c2e6', night: '#252c5c' };
+  async function loadPk(tod) {
+    if (PKSET[tod]) return PKSET[tod]; const o = {};
+    await Promise.all([...names.map(n => load(`img/pk_${tod}/pk_${n}.webp`).then(i => o[n] = i)), load(`img/pk_${tod}/dandy.webp`).then(i => o.dandy = i)]);
+    return PKSET[tod] = o;
+  }
+  function swap(img, src, now) {        // cross-fade to a new picture
+    if (now) { img.src = src; return; }
+    const c = img.cloneNode(); c.removeAttribute('id'); c.src = src; c.style.opacity = 0; c.style.transition = 'opacity 0.8s'; img.after(c);
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = 1; }));
+    setTimeout(() => { img.src = src; c.remove(); }, 850);
+  }
+  let lookBusy = 0;
+  async function showLook(first) {
+    const n = ++lookBusy, key = season() + '_' + STATE.tod;
+    const [f, nr, set] = await Promise.all([load(`img/${key}_far.webp`), load(`img/${key}_near.webp`), loadPk(STATE.tod)]);
+    if (n !== lookBusy) return;
+    swap($('farImg'), f.src, first); swap($('nearImg'), nr.src, first); IM.pk = set; pk.dataset.f = '';
+    for (const d of world.querySelectorAll('.dandy')) d.src = set.dandy.src;
+    document.body.style.background = SKYCOL[STATE.tod];
+    $('glows').style.opacity = { morning: 0.35, day: 0, dusk: 1, night: 1 }[STATE.tod];
+    $('tint').style.opacity = STATE.wx === 'rain' ? (STATE.tod === 'night' ? 0.35 : 0.42) : 0;
+    for (const b of document.querySelectorAll('#tods button')) b.classList.toggle('on', b.dataset.v === STATE.tod);
+    for (const b of document.querySelectorAll('#wxs button')) b.classList.toggle('on', b.dataset.v === STATE.wx);
+    window.TOD = STATE.tod;      // the game's music follows the season, weather and time of day
+    if (typeof SFX !== 'undefined') SFX.weather({ season: season(), kind: STATE.wx, heavy: false, hot: false, look: season(), key: `${season()}|${STATE.wx}|0|0` });
+  }
+  const pk = $('pk');
+  await showLook(true); $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 600);
+  $('tods').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v && v !== STATE.tod) { STATE.tod = v; showLook(); hint(); } };
+  $('wxs').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v && v !== STATE.wx) { STATE.wx = v; showLook(); hint(); } };
 
   // ---- warm glows on the windows, door, lanterns ----
-  for (const [i, [x, y]] of meta.glows.entries()) { const g = document.createElement('div'), r = i === 4 ? 22 : i === 3 ? 30 : i === 5 ? 36 : 44; g.className = 'glow'; Object.assign(g.style, { left: x * K - r + 'px', top: y * K - r + 'px', width: r * 2 + 'px', height: r * 2 + 'px', animationDelay: -i * 0.7 + 's' }); world.insertBefore(g, $('pk')); }
+  for (const [i, [x, y]] of meta.glows.entries()) { const g = document.createElement('div'), r = i === 4 ? 22 : i === 3 ? 30 : i === 5 ? 36 : 44; g.className = 'glow'; Object.assign(g.style, { left: x * K - r + 'px', top: y * K - r + 'px', width: r * 2 + 'px', height: r * 2 + 'px', animationDelay: -i * 0.7 + 's' }); $('glows').append(g); }
 
   // ---- the camera: follows Parker when he nears an edge; a finger can slide it ----
   let camX = (WORLD - VIEW) / 2, camGoal = camX, manualUntil = 0;
@@ -90,7 +131,7 @@
   }
 
   // ---- Parker ----
-  const pk = $('pk'), crop = meta.pk.crop;
+  const crop = meta.pk.crop;
   const P = { x: -0.8, y: -5.0, dir: 1, mode: 'idle', until: 2, frame: 'idle0', t: 0, tx: 0, ty: 0, hop: 0, hopV: 0, blinkAt: 3 };
   const rand = (a, b) => a + Math.random() * (b - a);
   function parkerPlace() {            // where his sprite goes for his spot on the snow (bigger when nearer)
@@ -98,7 +139,7 @@
     return { p, k, ax: (spotPx[0] - crop[0]) * K * k, ay: (spotPx[1] - crop[1]) * K * k };
   }
   function showParker() {
-    const img = IM[P.frame]; if (!img) return;
+    const img = IM.pk[P.frame]; if (!img) return;
     const { p, k, ax, ay } = parkerPlace();
     if (pk.dataset.f !== P.frame) { pk.src = img.src; pk.dataset.f = P.frame; }
     pk.style.width = img.naturalWidth * K * k + 'px';
@@ -148,9 +189,9 @@
   const D = []; let coins = 0;
   function addDandy(i, grow) {
     const [x, y] = SPOTS[i], p = proj(x, y), k = spotD / p.depth, img = document.createElement('img'), dc = meta.dandy.crop;
-    img.src = IM.dandy.src; img.className = 'dandy' + (grow ? ' grow' : '');
+    img.src = IM.pk.dandy.src; img.className = 'dandy' + (grow ? ' grow' : '');
     const ax = (spotPx[0] - dc[0]) * K * k, ay = (spotPx[1] - dc[1]) * K * k;
-    Object.assign(img.style, { width: IM.dandy.naturalWidth * K * k + 'px', left: p.x * K - ax + 'px', top: p.y * K - ay + 'px', zIndex: Math.round(1000 - p.depth * 10) });
+    Object.assign(img.style, { width: IM.pk.dandy.naturalWidth * K * k + 'px', left: p.x * K - ax + 'px', top: p.y * K - ay + 'px', zIndex: Math.round(1000 - p.depth * 10) });
     img.dataset.i = i; world.append(img); D.push(i); return img;
   }
   function collect(img) {
@@ -168,6 +209,11 @@
   const fx = $('fx'), c = fx.getContext('2d'), flakes = [], sparks = [];
   for (let i = 0; i < 70; i++) flakes.push({ x: Math.random() * 780, y: Math.random() * 1688, r: rand(2, 5.5), v: rand(25, 60), s: Math.random() * 6 });
   for (let i = 0; i < 26; i++) sparks.push({ x: Math.random() * 780, y: rand(60, 1100), r: rand(5, 12), s: Math.random() * 6, f: rand(0.6, 1.4) });
+  const drops = [], petals = [], flies = [], stars = [];
+  for (let i = 0; i < 120; i++) drops.push({ x: Math.random() * 800, y: Math.random() * 1700, v: rand(1300, 1700), l: rand(28, 46) });
+  for (let i = 0; i < 22; i++) petals.push({ x: Math.random() * 800, y: Math.random() * 1700, v: rand(30, 60), s: Math.random() * 6, r: rand(6, 10) });
+  for (let i = 0; i < 16; i++) flies.push({ x: Math.random() * 800, y: rand(950, 1500), s: Math.random() * 6 });
+  for (let i = 0; i < 70; i++) stars.push({ x: Math.random() * 800, y: rand(10, 520), r: rand(1.2, 3.2), s: Math.random() * 6 });
   function star(x, y, r, a) {
     c.globalAlpha = a; c.fillStyle = '#fff2c4'; c.beginPath();
     for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); }
@@ -176,8 +222,13 @@
   let lastCam = camX;
   function drawFx(dt) {
     c.clearRect(0, 0, 780, 1688); const pan = (camX - lastCam) * 2; lastCam = camX;       // the snow drifts with the pan a little
-    for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(T * 0.8 + f.s) * 12 * dt - pan * 0.8; if (f.y > 1700) { f.y = -10; f.x = Math.random() * 780; } f.x = (f.x + 800) % 800 - 10; c.globalAlpha = 0.85; c.fillStyle = '#fffaf3'; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); }
-    for (const s of sparks) { s.x = (s.x - pan * 0.4 + 800) % 800 - 10; const a = Math.max(0, Math.sin(T * s.f + s.s)); if (a > 0.05) star(s.x, s.y, s.r * (0.6 + 0.4 * a), a * 0.9); }
+    const st = STATE, night = st.tod === 'night', snow = st.wx === 'snow', rain = st.wx === 'rain';
+    if (night && !rain) for (const s of stars) { s.x = (s.x - pan * 0.15 + 800) % 800; c.globalAlpha = 0.45 + 0.4 * Math.sin(T * 1.5 + s.s); c.fillStyle = '#fff6da'; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); }
+    if (rain) { c.strokeStyle = 'rgba(225,235,250,0.55)'; c.lineWidth = 2; c.beginPath(); for (const d of drops) { d.y += d.v * dt; d.x -= pan; if (d.y > 1720) { d.y = -50; d.x = Math.random() * 800; } d.x = (d.x + 800) % 800; c.moveTo(d.x, d.y); c.lineTo(d.x - 5, d.y - d.l); } c.globalAlpha = 1; c.stroke(); }
+    if (!snow && !rain && !night) for (const p of petals) { p.y += p.v * dt; p.x += (Math.sin(T * 0.9 + p.s) * 30 - 12) * dt - pan; if (p.y > 1720) { p.y = -20; p.x = Math.random() * 800; } p.x = (p.x + 800) % 800; c.save(); c.translate(p.x, p.y); c.rotate(T + p.s); c.globalAlpha = 0.9; c.fillStyle = '#f9c6d3'; c.beginPath(); c.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, 7); c.fill(); c.restore(); }
+    if (night && !snow && !rain) for (const f of flies) { const x = (f.x + Math.sin(T * 0.4 + f.s) * 40 - camX * 2 + 1600) % 800, y = f.y + Math.sin(T * 0.7 + f.s * 2) * 25, a = 0.5 + 0.5 * Math.sin(T * 2.2 + f.s); c.globalAlpha = a; c.fillStyle = 'rgba(255,240,150,0.35)'; c.beginPath(); c.arc(x, y, 14, 0, 7); c.fill(); c.globalAlpha = Math.min(1, a + 0.3); c.fillStyle = '#fff6b0'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
+    if (snow) for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(T * 0.8 + f.s) * 12 * dt - pan * 0.8; if (f.y > 1700) { f.y = -10; f.x = Math.random() * 780; } f.x = (f.x + 800) % 800 - 10; c.globalAlpha = 0.85; c.fillStyle = '#fffaf3'; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); }
+    if (snow && (st.tod === 'dusk' || night)) for (const s of sparks) { s.x = (s.x - pan * 0.4 + 800) % 800 - 10; const a = Math.max(0, Math.sin(T * s.f + s.s)); if (a > 0.05) star(s.x, s.y, s.r * (0.6 + 0.4 * a), a * 0.9); }
     c.globalAlpha = 1;
   }
 
@@ -202,9 +253,6 @@
   });
   let hinted = 0; function hint() { if (++hinted === 3) $('hint').style.opacity = 0; }
 
-  // music: winter, a snowy dusk (the game's own music.js / audio.js)
-  window.TOD = 'dusk';
-  if (typeof SFX !== 'undefined') SFX.weather({ season: 'winter', kind: 'snow', heavy: false, hot: false, look: 'snow', key: 'winter|snow|0|0' });
   const muteB = $('mute'), drawMute = () => { muteB.textContent = typeof SFX !== 'undefined' && SFX.muted ? '🔇' : '🔊'; };
   muteB.onclick = () => { if (typeof SFX === 'undefined') return; SFX.unlock(); SFX.setMuted(!SFX.muted); drawMute(); }; drawMute();
   for (const ev of ['touchend', 'click']) addEventListener(ev, () => { if (typeof SFX !== 'undefined') SFX.unlock(); }, true);
@@ -213,7 +261,7 @@
   let last = performance.now();
   function tick(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; stepParker(dt); drawFx(dt); requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
-  window.__S = { P, meta, tapParker, get cam() { return camX; }, setCam(v) { camGoal = camX = clampCam(v); manualUntil = T + 3; placeLayers(); } };
+  window.__S = { P, meta, tapParker, STATE, showLook, get cam() { return camX; }, setCam(v) { camGoal = camX = clampCam(v); manualUntil = T + 3; placeLayers(); } };
 })();
 </script>
 </body>
