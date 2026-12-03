@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>帕克的院子 · 毛毡样张</title>
+<style>
+  :root { --ink: #5b3f37; --paper: #fffaf0; --edge: #ffffff; --sky: #dccbd2; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sky); }
+  body { font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the stage is the rendered picture's own size (390 × 844 CSS px), scaled to the screen */
+  #stage { position: absolute; left: 50%; bottom: 0; width: 390px; height: 844px; transform-origin: 50% 100%; overflow: hidden; touch-action: none; }
+  #stage img { position: absolute; display: block; pointer-events: none; }
+  #bg { left: 0; top: 0; width: 390px; height: 844px; }
+  .glow { position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(circle, rgba(255, 214, 150, 0.55), rgba(255, 200, 130, 0) 70%); animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.65; transform: scale(0.94); } }
+  #fx { position: absolute; left: 0; top: 0; width: 390px; height: 844px; pointer-events: none; }
+  .dandy { position: absolute; cursor: pointer; transform-origin: 50% 100%; }
+  .dandy.pop { animation: pop 0.3s forwards; }
+  .dandy.grow { animation: grow 0.6s; }
+  @keyframes pop { 40% { transform: scale(1.25); } 100% { transform: scale(0); opacity: 0; } }
+  @keyframes grow { from { transform: scale(0); } }
+  #pk { position: absolute; pointer-events: none; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); border: 3px solid var(--edge); border-radius: 999px; padding: 4px 14px 4px 8px; box-shadow: 0 3px 0 rgba(140, 100, 90, 0.18), 0 6px 14px rgba(60, 30, 40, 0.18); font-weight: 600; font-size: 18px; line-height: 1; }
+  button.pill { font: inherit; font-size: 15px; color: var(--ink); padding: 7px 12px; cursor: pointer; }
+  #hud { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 12px); padding: 0 14px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 5; }
+  #hud > * { pointer-events: auto; }
+  #coins { height: 40px; box-sizing: border-box; padding-right: 18px; }
+  #coins i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #ffe27a 0 30%, #f6c23c 31% 62%, #f2b52a 63%); display: inline-block; }
+  #coins.bump { animation: bump 0.3s; }
+  @keyframes bump { 40% { transform: scale(1.15); } }
+  #mute { width: 44px; height: 40px; justify-content: center; padding: 0; }
+  #back { position: fixed; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: 12px; color: var(--ink); background: rgba(255, 250, 240, 0.8); border-radius: 999px; padding: 4px 10px; text-decoration: none; z-index: 5; }
+  #hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); font-size: 13px; background: rgba(255, 250, 240, 0.85); border-radius: 999px; padding: 7px 16px; white-space: nowrap; z-index: 5; transition: opacity 0.6s; }
+  .fly { position: fixed; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #ffe27a 0 35%, #f6c23c 36%); pointer-events: none; z-index: 6; transition: left 0.7s cubic-bezier(.5,0,.8,.6), top 0.7s cubic-bezier(.2,.6,.4,1), transform 0.7s; }
+  .heart { position: absolute; font-size: 22px; pointer-events: none; animation: up 1.3s forwards; z-index: 50; }
+  @keyframes up { to { transform: translateY(-60px) scale(1.2); opacity: 0; } }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; background: var(--sky); z-index: 9; transition: opacity 0.5s; }
+</style>
+</head>
+<body>
+<div id="stage"><img id="bg" alt=""><canvas id="fx" width="780" height="1688"></canvas><img id="pk" alt=""></div>
+<div id="hud"><div id="coins" class="pill" role="status"><i></i><span id="count">0</span></div><button id="mute" class="pill" aria-label="声音">🔊</button></div>
+<a id="back" href="../../">← 回到现在的游戏</a>
+<div id="hint">毛毡样张 · 点点帕克，点点蒲公英</div>
+<div id="loading">正在把院子铺好…</div>
+<script src="../../js/music.js"></script>
+<script src="../../js/audio.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id), stage = $('stage');
+  const meta = await (await fetch('img/meta.json')).json();
+  const K = 0.5;                                    // picture px -> stage px (rendered at 2x)
+  // the render camera (render_sample.py), so things can be put anywhere on the snow
+  const CAM = { y: -11.5, z: 2.1, pitch: 0.5 * Math.PI / 180, f: meta.size[0] * 60 / 36 }, W = meta.size[0], H = meta.size[1];
+  function proj(x, y, z = 0) {
+    const ry = y - CAM.y, rz = z - CAM.z, c = Math.cos(CAM.pitch), s = Math.sin(CAM.pitch);
+    const depth = ry * c + rz * s, up = -ry * s + rz * c;
+    return { x: W / 2 + CAM.f * x / depth, y: H / 2 - CAM.f * up / depth, depth };
+  }
+  const SPOT = { x: 0, y: -5.2 }, spotD = proj(0, SPOT.y).depth;
+
+  // ---- fit the stage to the screen ----
+  function fit() { const k = Math.max(innerWidth / 390, innerHeight / 844); stage.style.transform = `translateX(-50%) scale(${k})`; }
+  addEventListener('resize', fit); fit();
+
+  // ---- load the pictures ----
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(i); i.src = src; });
+  const names = Object.keys(meta.pk.frames), IM = {};
+  await Promise.all([load('img/yard.png').then(i => IM.bg = i), load('img/dandy.png').then(i => IM.dandy = i), ...names.map(n => load(`img/pk_${n}.png`).then(i => IM[n] = i))]);
+  $('bg').src = IM.bg.src; $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 600);
+
+  // ---- warm glows on the windows, door and lantern ----
+  for (const [i, [x, y]] of meta.glows.entries()) { const g = document.createElement('div'), r = i === 4 ? 22 : i === 3 ? 30 : 44; g.className = 'glow'; Object.assign(g.style, { left: x * K - r + 'px', top: y * K - r + 'px', width: r * 2 + 'px', height: r * 2 + 'px', animationDelay: -i * 0.7 + 's' }); stage.insertBefore(g, $('fx')); }
+
+  // ---- Parker ----
+  const pk = $('pk'), crop = meta.pk.crop, spotPx = meta.spot, unit = meta.unit;
+  const X0 = -1.35, X1 = 1.35;                  // how far he walks: the snow you can see at his distance
+  const P = { x: -0.9, dir: 1, mode: 'idle', until: 2, frame: 'idle0', t: 0, target: 0, hop: 0, hopV: 0, blinkAt: 3 };
+  function showParker() {
+    const img = IM[P.frame]; if (!img) return;
+    pk.src = img.src; pk.style.width = img.naturalWidth * K + 'px';
+    const left = (crop[0] + P.x * unit) * K, top = crop[1] * K - P.hop;
+    const ox = (spotPx[0] - crop[0]) * K;                                  // flip around his own centre
+    pk.style.left = left + 'px'; pk.style.top = top + 'px'; pk.style.transformOrigin = `${ox}px 50%`; pk.style.transform = P.dir < 0 && P.frame.startsWith('walk') ? 'scaleX(-1)' : '';
+    pk.style.zIndex = Math.round(1000 - spotD * 10);
+  }
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function next() {
+    const r = Math.random();
+    if (r < 0.45) { P.target = rand(X0, X1); if (Math.abs(P.target - P.x) < 0.7) P.target = P.x > 0 ? P.x - 1.3 : P.x + 1.3; P.mode = 'walk'; P.until = T + 20; }
+    else if (r < 0.75) { P.mode = 'idle'; P.until = T + rand(2.5, 4.5); }
+    else { P.mode = 'sit'; P.until = T + rand(4, 6); }
+  }
+  let T = 0;
+  function stepParker(dt) {
+    if (P.mode === 'walk') {
+      const d = P.target - P.x; P.dir = Math.sign(d) || 1;
+      if (Math.abs(d) < 0.04) { P.mode = 'idle'; P.until = T + rand(1.5, 3); }
+      else { P.x += P.dir * Math.min(Math.abs(d), 0.85 * dt); P.t += dt; P.frame = 'walk' + (Math.floor(P.t * 9) % 8); }
+    } else if (T > P.until) next();
+    if (P.mode === 'idle') { P.t += dt; P.frame = T > P.blinkAt && T < P.blinkAt + 0.16 ? 'blink' : 'idle' + (Math.floor(P.t * 6) % 4); if (T > P.blinkAt + 0.16) P.blinkAt = T + rand(2.5, 5); }
+    if (P.mode === 'sit') { P.t += dt; P.frame = 'sit' + (Math.floor(P.t * 5) % 2); }
+    if (P.mode === 'happy') { P.t += dt; P.frame = 'happy' + (Math.floor(P.t * 9) % 2); if (P.hop === 0 && T < P.until - 0.4 && Math.random() < 0.06) P.hopV = 150; }
+    P.hopV -= 900 * dt; P.hop = Math.max(0, P.hop + P.hopV * dt); if (P.hop === 0) P.hopV = Math.max(0, P.hopV);
+    showParker();
+  }
+  function tapParker() {
+    if (typeof SFX !== 'undefined') SFX.pop();
+    P.mode = 'happy'; P.until = T + 1.8; P.t = 0; P.hopV = 160;
+    const h = document.createElement('div'); h.className = 'heart'; h.textContent = '💗';
+    Object.assign(h.style, { left: (crop[0] + P.x * unit + (spotPx[0] - crop[0])) * K - 11 + 'px', top: (spotPx[1] - 230) * K + 'px' }); stage.append(h); setTimeout(() => h.remove(), 1400);
+  }
+
+  // ---- dandelions on the snow ----
+  const SPOTS = [[-1.3, -4.6], [1.0, -6.4], [-0.7, -6.9], [0.5, -4.0], [-1.2, -6.0], [1.6, -3.8], [0.2, -7.3], [-1.7, -3.5]];
+  const D = []; let coins = 0;
+  function addDandy(i, grow) {
+    const [x, y] = SPOTS[i], p = proj(x, y), k = spotD / p.depth, img = document.createElement('img'), dc = meta.dandy.crop;
+    img.src = IM.dandy.src; img.className = 'dandy' + (grow ? ' grow' : '');
+    const w = IM.dandy.naturalWidth * K * k, ax = (spotPx[0] - dc[0]) * K * k, ay = (spotPx[1] - dc[1]) * K * k;
+    Object.assign(img.style, { width: w + 'px', left: p.x * K - ax + 'px', top: p.y * K - ay + 'px', zIndex: Math.round(1000 - p.depth * 10), pointerEvents: 'auto' });
+    img.onclick = e => { e.stopPropagation(); collect(img, i); };
+    stage.append(img); D.push(i);
+  }
+  function collect(img, i) {
+    if (img.classList.contains('pop')) return; img.classList.add('pop'); if (typeof SFX !== 'undefined') { SFX.unlock(); SFX.collect(); }
+    const r = img.getBoundingClientRect(), f = document.createElement('div'); f.className = 'fly'; f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + r.height * 0.3 + 'px'; document.body.append(f);
+    const to = document.querySelector('#coins i').getBoundingClientRect();
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.left = to.left + to.width / 2 + 'px'; f.style.top = to.top + to.height / 2 + 'px'; f.style.transform = 'scale(0.7)'; }));
+    setTimeout(() => { f.remove(); coins++; $('count').textContent = coins; const c = $('coins'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }, 700);
+    setTimeout(() => { img.remove(); D.splice(D.indexOf(i), 1); const free = SPOTS.map((_, j) => j).filter(j => !D.includes(j)); addDandy(free[Math.floor(Math.random() * free.length)], true); }, 6000);
+    hint();
+  }
+  for (const i of [0, 1, 3, 4, 5]) addDandy(i);
+
+  // ---- falling snow and twinkling gold sparkles (like the reference) ----
+  const fx = $('fx'), c = fx.getContext('2d'), flakes = [], sparks = [];
+  for (let i = 0; i < 70; i++) flakes.push({ x: Math.random() * 780, y: Math.random() * 1688, r: rand(2, 5.5), v: rand(25, 60), s: Math.random() * 6 });
+  for (let i = 0; i < 26; i++) sparks.push({ x: Math.random() * 780, y: rand(60, 1100), r: rand(5, 12), s: Math.random() * 6, f: rand(0.6, 1.4) });
+  function star(x, y, r, a) {
+    c.globalAlpha = a; c.fillStyle = '#fff2c4'; c.beginPath();
+    for (let i = 0; i < 8; i++) { const q = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; c.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); }
+    c.fill(); c.globalAlpha = a * 0.5; c.beginPath(); c.arc(x, y, r * 0.9, 0, 7); c.fillStyle = 'rgba(255,230,170,0.25)'; c.fill();
+  }
+  function drawFx(dt) {
+    c.clearRect(0, 0, 780, 1688);
+    for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(T * 0.8 + f.s) * 12 * dt; if (f.y > 1700) { f.y = -10; f.x = Math.random() * 780; } c.globalAlpha = 0.85; c.fillStyle = '#fffaf3'; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); }
+    for (const s of sparks) { const a = Math.max(0, Math.sin(T * s.f + s.s)); if (a > 0.05) star(s.x, s.y, s.r * (0.6 + 0.4 * a), a * 0.9); }
+    c.globalAlpha = 1;
+  }
+
+  // ---- taps ----
+  stage.addEventListener('click', e => {
+    if (typeof SFX !== 'undefined') SFX.unlock();
+    const r = stage.getBoundingClientRect(), k = r.width / 390, x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
+    const cx = (spotPx[0] + P.x * unit) * K, cy = spotPx[1] * K - P.hop;
+    if (Math.abs(x - cx) < 55 && y > cy - 120 && y < cy + 12) { tapParker(); hint(); }
+  });
+  let hinted = 0; function hint() { if (++hinted === 3) $('hint').style.opacity = 0; }
+  // music: winter, a snowy dusk (the game's own music.js / audio.js)
+  window.TOD = 'dusk';
+  if (typeof SFX !== 'undefined') SFX.weather({ season: 'winter', kind: 'snow', heavy: false, hot: false, look: 'snow', key: 'winter|snow|0|0' });
+  const muteB = $('mute'), drawMute = () => { muteB.textContent = typeof SFX !== 'undefined' && SFX.muted ? '🔇' : '🔊'; };
+  muteB.onclick = () => { if (typeof SFX === 'undefined') return; SFX.unlock(); SFX.setMuted(!SFX.muted); drawMute(); }; drawMute();
+  for (const ev of ['touchend', 'click']) addEventListener(ev, () => { if (typeof SFX !== 'undefined') SFX.unlock(); }, true);
+
+  let last = performance.now();
+  function tick(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; stepParker(dt); drawFx(dt); requestAnimationFrame(tick); }
+  requestAnimationFrame(tick);
+  window.__S = { P, meta, tapParker };
+})();
+</script>
+</body>
+</html>
